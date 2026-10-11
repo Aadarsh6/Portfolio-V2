@@ -145,8 +145,8 @@ function NavBar() {
             animate={{ clipPath: "inset(0 0 0% 0)" }}
             exit={{ clipPath: "inset(0 0 100% 0)" }}
             transition={{ duration: 0.45, ease: EASE }}
-            className="fixed inset-0 z-0 overflow-hidden bg-paper/95 backdrop-blur-xl md:hidden"
-          >
+className="fixed inset-0 z-0 overflow-y-auto overscroll-contain bg-paper/95 backdrop-blur-xl md:hidden"
+data-lenis-prevent          >
             <span
               aria-hidden="true"
               className="pointer-events-none absolute -right-8 top-1/2 -translate-y-1/2 select-none font-deva text-[44vw] leading-none text-ink/5"
