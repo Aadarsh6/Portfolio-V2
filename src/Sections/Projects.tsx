@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AnimatePresence,
   motion,
+  useMotionValue,
+  useSpring,
   useReducedMotion,
-  useScroll,
-  useTransform,
 } from "framer-motion";
 import { ArrowUpRight, X } from "lucide-react";
 import { SiGithub } from "react-icons/si";
@@ -17,215 +17,175 @@ function pad(n: number) {
   return String(n).padStart(2, "0");
 }
 
-/* Viewfinder brackets — the site's targeting motif (logo, cursor, now
-   the plates): accent corner ticks that lock onto a work on hover. */
-const BRACKETS = [
-  "left-0 top-0 -translate-x-1.5 -translate-y-1.5 border-l border-t",
-  "right-0 top-0 translate-x-1.5 -translate-y-1.5 border-r border-t",
-  "bottom-0 left-0 -translate-x-1.5 translate-y-1.5 border-b border-l",
-  "bottom-0 right-0 translate-x-1.5 translate-y-1.5 border-b border-r",
-];
+const stop = (e: React.MouseEvent) => e.stopPropagation();
 
-/* Typographic cover — fallback when there's no screenshot. Title set
-   large, discipline + year as the meta line. Reads as a deliberate
-   editorial plate, never as an error state. */
-function TypographicCover({ project, large = false }: { project: Project; large?: boolean }) {
+/* Typographic cover — no screenshot? The name IS the visual.
+   compact = hover preview card, large = case-study cover. */
+function TypographicCover({
+  project,
+  variant = "compact",
+}: {
+  project: Project;
+  variant?: "compact" | "large";
+}) {
+  const large = variant === "large";
   return (
-    <div className="absolute inset-0 flex flex-col justify-between p-6 md:p-10">
-      <div className="flex items-baseline justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-ink/40">
+    <div className={`absolute inset-0 flex flex-col justify-between ${large ? "p-6 md:p-10" : "p-4"}`}>
+      <div
+        className={`flex items-baseline justify-between font-mono uppercase tracking-[0.2em] text-ink/40 ${
+          large ? "text-[10px]" : "text-[9px]"
+        }`}
+      >
         <span>{project.discipline}</span>
         <span>{project.year || "TBD"}</span>
       </div>
       <p
         className={`font-display font-semibold uppercase tracking-tight text-ink/85 ${
-          large ? "text-4xl md:text-7xl" : "text-3xl md:text-5xl"
+          large ? "text-4xl md:text-7xl" : "text-xl"
         }`}
       >
         {project.title}
       </p>
-      <p className="max-w-[40ch] text-sm leading-relaxed text-ink/50">
-        {project.oneLiner}
-      </p>
+      {large && (
+        <p className="max-w-[40ch] text-sm leading-relaxed text-ink/50">
+          {project.oneLiner}
+        </p>
+      )}
     </div>
   );
 }
 
-/* Media plate — framed screenshot with scroll parallax. The image
-   sits in a wrapper taller than the frame and drifts ±6% against the
-   scroll. Brackets live OUTSIDE the clipped frame so they can overhang
-   the edge; hover zoom lives on the img (CSS), parallax on the wrapper
-   (framer) — separate elements, transforms never fight. */
-function MediaPlate({
+/* One index row. Compact by design — the case study is the showcase,
+   this is the table of contents. */
+function Row({
   project,
-  reduced,
+  index,
   onOpen,
+  onEnter,
 }: {
   project: Project;
-  reduced: boolean;
+  index: number;
   onOpen: () => void;
+  onEnter: () => void;
 }) {
-  const frameRef = useRef<HTMLDivElement>(null);
   const [broken, setBroken] = useState(false);
   const hasImage = !!project.coverImage && !broken;
 
-  const { scrollYProgress } = useScroll({
-    target: frameRef,
-    offset: ["start end", "end start"],
-  });
-  const y = useTransform(scrollYProgress, [0, 1], ["-6%", "6%"]);
-
   return (
-    <div
-      ref={frameRef}
+    <motion.div
       role="button"
       tabIndex={0}
       aria-label={`Open ${project.title} case study`}
       onClick={onOpen}
+      onMouseEnter={onEnter}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           onOpen();
         }
       }}
-      data-cursor="view"
-      className="group relative aspect-[16/10] w-full cursor-pointer"
-    >
-      {BRACKETS.map((pos) => (
-        <span
-          key={pos}
-          aria-hidden="true"
-          className={`absolute z-10 h-3.5 w-3.5 border-accent opacity-0 transition-opacity duration-300 group-hover:opacity-100 ${pos}`}
-        />
-      ))}
-
-      <div className="absolute inset-0 overflow-hidden border border-hairline bg-raised transition-colors duration-300 group-hover:border-accent/40">
-        {hasImage ? (
-          <motion.div
-            style={reduced ? undefined : { y }}
-            className="absolute inset-x-0 bottom-[-8%] top-[-8%]"
-          >
-            <img
-              src={project.coverImage}
-              alt={`${project.title} — interface`}
-              onError={() => setBroken(true)}
-              className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-            />
-          </motion.div>
-        ) : (
-          <TypographicCover project={project} />
-        )}
-      </div>
-    </div>
-  );
-}
-
-/* One work plate — the alternating row. */
-function Plate({
-  project,
-  index,
-  reduced,
-  onOpen,
-}: {
-  project: Project;
-  index: number;
-  reduced: boolean;
-  onOpen: () => void;
-}) {
-  const flipped = index % 2 === 1;
-
-  return (
-    <motion.article
-      initial={{ opacity: 0, y: 24 }}
+      initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.55, ease: EASE }}
-      className="grid items-center gap-8 border-t border-hairline py-14 md:grid-cols-12 md:gap-12 md:py-20"
+      viewport={{ once: true, amount: 0.4 }}
+      transition={{ duration: 0.45, delay: index * 0.04, ease: EASE }}
+      className="group flex cursor-pointer items-center gap-5 border-t border-hairline py-5 transition-colors duration-300 last:border-b hover:bg-ink/[0.025] md:gap-8 md:py-6"
     >
-      {/* Text column — isolate keeps the ghost numeral trapped behind */}
-      <div className={`relative isolate md:col-span-5 ${flipped ? "md:order-2" : "md:order-1"}`}>
-        <span
-          aria-hidden="true"
-          className="ghost-numeral pointer-events-none absolute -top-9 right-0 -z-10 hidden select-none font-display text-[clamp(5.5rem,7vw,7.5rem)] font-semibold leading-none md:block"
-        >
-          {pad(index + 1)}
-        </span>
+      <span className="w-8 shrink-0 font-mono text-[11px] text-accent">
+        {pad(index + 1)}
+      </span>
 
-        <div className="flex items-baseline gap-3 font-mono text-[11px] uppercase tracking-[0.18em]">
-          <span className="text-accent">{pad(index + 1)}</span>
-          {project.year && <span className="text-ink/40">{project.year}</span>}
-          <span className="text-ink/40">{project.discipline}</span>
-        </div>
-
-        <button
-          onClick={onOpen}
-          className="group mt-3 block text-left"
-          aria-label={`Open ${project.title} case study`}
-        >
-          <h3 className="font-display text-4xl font-semibold tracking-tight text-ink transition-colors duration-300 group-hover:text-accent md:text-6xl">
-            {project.title}
-          </h3>
-        </button>
-
-        <p className="mt-3 max-w-[42ch] text-[15px] leading-relaxed text-ink/65">
+      <div className="min-w-0 flex-1">
+        <h3 className="font-display text-2xl font-semibold tracking-tight text-ink transition-colors duration-300 group-hover:text-accent md:text-3xl">
+          {project.title}
+        </h3>
+        <p className="mt-1 max-w-[62ch] truncate text-sm text-ink/50">
           {project.oneLiner}
         </p>
+      </div>
 
-        {project.tech.length > 0 && (
-          <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.08em] text-ink/45">
-            {project.tech.slice(0, 5).join(" / ")}
-            {project.tech.length > 5 ? " / …" : ""}
-          </p>
-        )}
+      {project.tech.length > 0 && (
+        <p className="hidden max-w-[200px] shrink-0 truncate font-mono text-[11px] uppercase tracking-[0.08em] text-ink/40 lg:block">
+          {project.tech.slice(0, 3).join(" / ")}
+        </p>
+      )}
 
-        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <button
-            onClick={onOpen}
-            className="group inline-flex items-center gap-1.5 text-[14px] font-medium text-ink transition-colors hover:text-accent"
+      {/* Live marker — deployed work announces itself; source-only stays quiet */}
+      <div className="hidden shrink-0 flex-col items-end gap-1 md:flex">
+        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink/40">
+          {project.year}
+        </span>
+        {project.link && (
+          <a
+            href={project.link}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={stop}
+            aria-label={`${project.title} — live site, opens in new tab`}
+            className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-accent transition-opacity hover:opacity-70"
           >
-            Case study
-            <ArrowUpRight
-              size={14}
-              aria-hidden="true"
-              className="text-accent transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-            />
-          </button>
-          {project.link && (
-            <a
-              href={project.link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[14px] font-medium text-ink/60 transition-colors hover:text-accent"
-            >
-              Live site ↗
-            </a>
-          )}
-          {project.github && (
-            <a
-              href={project.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`${project.title} source on GitHub`}
-              className="text-ink/45 transition-colors hover:text-ink"
-            >
-              <SiGithub size={16} />
-            </a>
-          )}
-        </div>
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
+            Live
+          </a>
+        )}
       </div>
 
-      {/* Image column */}
-      <div className={`md:col-span-7 ${flipped ? "md:order-1" : "md:order-2"}`}>
-        <MediaPlate project={project} reduced={reduced} onOpen={onOpen} />
+      {/* Mobile thumbnail — hover doesn't exist on touch, so show it */}
+      <div className="shrink-0 md:hidden">
+        {hasImage ? (
+          <img
+            src={project.coverImage}
+            alt=""
+            onError={() => setBroken(true)}
+            className="h-16 w-24 border border-hairline object-cover"
+          />
+        ) : (
+          <div className="flex h-16 w-24 items-center justify-center border border-hairline bg-raised px-1 text-center font-mono text-[8px] uppercase leading-tight tracking-wide text-ink/40">
+            {project.discipline}
+          </div>
+        )}
       </div>
-    </motion.article>
+
+      {project.github && (
+        <a
+          href={project.github}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={stop}
+          aria-label={`${project.title} source on GitHub`}
+          className="hidden shrink-0 text-ink/30 transition-colors hover:text-ink md:block"
+        >
+          <SiGithub size={15} />
+        </a>
+      )}
+
+      <ArrowUpRight
+        size={18}
+        aria-hidden="true"
+        className="shrink-0 text-ink/25 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent"
+      />
+    </motion.div>
   );
 }
 
-/* Case study overlay — full-screen takeover, curtain up. data-lenis-
-   prevent is what lets the wheel actually scroll in here: Lenis
-   hijacks wheel events at the window level, and without this flag
-   the overlay's scroller never sees them (scrollbar drag still
-   worked because that's native). */
+/* Hover preview — springs after the cursor, tilts like a held card.
+   Broken/missing images fall back to the typographic cover, so the
+   card always looks intentional. */
+function PreviewFrame({ project }: { project: Project }) {
+  const [broken, setBroken] = useState(false);
+  return project.coverImage && !broken ? (
+    <img
+      src={project.coverImage}
+      alt=""
+      onError={() => setBroken(true)}
+      className="h-full w-full object-cover"
+    />
+  ) : (
+    <TypographicCover project={project} />
+  );
+}
+
+/* Case study overlay — unchanged: curtain up, wheel-scrolls via
+   data-lenis-prevent, Esc closes, focus returns to the opener. */
 function CaseStudy({
   index,
   onClose,
@@ -280,7 +240,6 @@ function CaseStudy({
         data-lenis-prevent
         className="h-full overflow-y-auto overscroll-contain"
       >
-        {/* Bar — pinned, always shows the way out */}
         <div className="sticky top-0 z-10 border-b border-hairline bg-paper/90 backdrop-blur-md">
           <Container className="flex items-center justify-between gap-4 py-4">
             <span className="truncate font-mono text-[11px] uppercase tracking-[0.18em] text-ink/50">
@@ -354,7 +313,7 @@ function CaseStudy({
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <TypographicCover project={project} large />
+                  <TypographicCover project={project} variant="large" />
                 )}
               </div>
 
@@ -425,23 +384,43 @@ function CaseStudy({
 function Projects() {
   const reduced = useReducedMotion();
   const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const [hovered, setHovered] = useState<number | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
-  const close = useCallback(() => setOpenIndex(null), []);
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
+  const springX = useSpring(mouseX, { damping: 26, stiffness: 300, mass: 0.5 });
+  const springY = useSpring(mouseY, { damping: 26, stiffness: 300, mass: 0.5 });
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = listRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    mouseX.set(e.clientX - rect.left);
+    mouseY.set(e.clientY - rect.top);
+  };
+
+  const close = useCallback(() => {
+    setOpenIndex(null);
+    setHovered(null);
+  }, []);
   const next = useCallback(
     () => setOpenIndex((i) => (i === null ? null : (i + 1) % projects.length)),
     []
   );
 
+  const hoveredProject =
+    hovered !== null && openIndex === null ? projects[hovered] : null;
+
   return (
     <section id="projects" className="relative py-24 md:py-32">
       <Container>
-        <div className="mb-10 flex items-end justify-between gap-6 md:mb-14">
+        <div className="mb-8 flex items-end justify-between gap-6 md:mb-10">
           <motion.h2
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.6 }}
             transition={{ duration: 0.55, ease: EASE }}
-            className="font-display text-5xl font-semibold uppercase tracking-tight text-ink md:text-7xl"
+            className="font-display text-5xl font-semibold uppercase tracking-tight text-ink md:text-6xl"
           >
             Work
           </motion.h2>
@@ -450,23 +429,53 @@ function Projects() {
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5, delay: 0.15 }}
-            className="hidden pb-2 text-right font-mono text-[11px] uppercase leading-relaxed tracking-[0.14em] text-ink/40 md:block"
+            className="hidden pb-1.5 text-right font-mono text-[11px] uppercase tracking-[0.14em] text-ink/40 md:block"
           >
-            {pad(projects.length)} projects —<br />
-            full-stack · AI · systems
+            {pad(projects.length)} — full-stack · AI · systems
           </motion.p>
         </div>
 
-        <div>
+        <div
+          ref={listRef}
+          onMouseMove={handleMouseMove}
+          onMouseLeave={() => setHovered(null)}
+          className="relative"
+        >
           {projects.map((project, i) => (
-            <Plate
+            <Row
               key={project.id}
               project={project}
               index={i}
-              reduced={!!reduced}
-              onOpen={() => setOpenIndex(i)}
+              onOpen={() => {
+                setHovered(null);
+                setOpenIndex(i);
+              }}
+              onEnter={() => setHovered(i)}
             />
           ))}
+
+          {/* The focused visual — the work floats up to meet your cursor */}
+          {!reduced && (
+            <AnimatePresence>
+              {hoveredProject && (
+                <motion.div
+                  key={hoveredProject.id}
+                  style={{ x: springX, y: springY }}
+                  initial={{ opacity: 0, scale: 0.9, rotate: -2 }}
+                  animate={{ opacity: 1, scale: 1, rotate: -1 }}
+                  exit={{ opacity: 0, scale: 0.92, rotate: -1 }}
+                  transition={{ duration: 0.25, ease: EASE }}
+                  className="pointer-events-none absolute left-0 top-0 z-20 hidden md:block"
+                >
+                  <div className="w-72 -translate-x-1/2 -translate-y-[115%]">
+                    <div className="relative aspect-[16/10] overflow-hidden border border-hairline bg-raised shadow-[0_28px_60px_-24px_rgba(0,0,0,0.45)]">
+                      <PreviewFrame project={hoveredProject} />
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          )}
         </div>
       </Container>
 
