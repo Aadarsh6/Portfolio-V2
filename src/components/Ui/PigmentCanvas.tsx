@@ -132,12 +132,20 @@ function PigmentCanvas() {
 
     const io = new IntersectionObserver(([entry]) => {
       inView = entry.isIntersecting;
-      inView && !document.hidden ? start() : stop();
+      if (inView && !document.hidden) {
+        start();
+      } else {
+        stop();
+      }
     });
     io.observe(canvas);
 
     const onVisibility = () => {
-      document.hidden ? stop() : inView && start();
+      if (document.hidden) {
+        stop();
+      } else if (inView) {
+        start();
+      }
     };
     document.addEventListener("visibilitychange", onVisibility);
 
