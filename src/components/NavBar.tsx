@@ -5,18 +5,21 @@ import { useTheme } from "../Context/ThemeContext";
 import { cn } from "../lib/utils";
 import Container from "./Ui/Container";
 
+// Nav mirrors the page's walking order:
+// Hero → Exhibition (Work) → Catalogue (Stack) → Note (About) → Commissions (Contact)
 const NAV_LINKS = [
+  { label: "Work", href: "#projects" },
+  { label: "Stack", href: "#skills" },
   { label: "About", href: "#about" },
-  { label: "Skills", href: "#skills" },
-  { label: "Projects", href: "#projects" },
   { label: "Contact", href: "#contact" },
 ];
+
+const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 function pad(n: number) {
   return String(n).padStart(2, "0");
 }
 
-// UX Helper: Close menu when clicking outside of it
 function useClickOutside(ref: React.RefObject<HTMLElement | null>, handler: () => void) {
   useEffect(() => {
     const listener = (event: MouseEvent | TouchEvent) => {
@@ -41,28 +44,28 @@ function NavBar() {
   const [activeHref, setActiveHref] = useState<string | null>(null);
 
   const lastScrollY = useRef(0);
-  const navRef = useRef<HTMLElement>(null);
+  // Ref sits on the whole header so the fullscreen overlay counts as
+  // "inside" — clicks on it must not be treated as click-outside.
+  const headerRef = useRef<HTMLElement>(null);
 
-  useClickOutside(navRef, () => setMenuOpen(false));
+  useClickOutside(headerRef, () => setMenuOpen(false));
 
   useEffect(() => {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
-      if (currentScrollY < 150) {
-        setActiveHref(null);
-}
-      const diff = currentScrollY - lastScrollY.current;
+      if (currentScrollY < 150) setActiveHref(null);
 
       setScrolled(currentScrollY > 20);
 
       const max = document.documentElement.scrollHeight - window.innerHeight;
       setProgress(max > 0 ? Math.min(currentScrollY / max, 1) : 0);
 
+      const diff = currentScrollY - lastScrollY.current;
       if (currentScrollY < 50) {
         setVisible(true);
       } else if (diff > 10) {
         setVisible(false);
-        setMenuOpen(false); // Auto-close mobile menu on scroll down
+        setMenuOpen(false);
       } else if (diff < -10) {
         setVisible(true);
       }
@@ -70,7 +73,7 @@ function NavBar() {
       lastScrollY.current = currentScrollY;
     };
 
-    handleScroll(); // initialize correctly if the page loads mid-scroll
+    handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
@@ -83,9 +86,7 @@ function NavBar() {
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setActiveHref(`#${entry.target.id}`);
-          }
+          if (entry.isIntersecting) setActiveHref(`#${entry.target.id}`);
         });
       },
       { rootMargin: "-40% 0px -60% 0px", threshold: 0 }
@@ -110,54 +111,131 @@ function NavBar() {
     };
   }, [menuOpen]);
 
+  // Escape closes the takeover — menus you can't dismiss by keyboard
+  // are the cheapest way to lose the premium feel.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
   return (
     <motion.header
+      ref={headerRef}
       initial={false}
       animate={{ y: visible ? 0 : "-100%", opacity: visible ? 1 : 0 }}
-      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.4, ease: EASE }}
       className={cn(
         "fixed inset-x-0 top-0 z-50 border-b transition-colors duration-500",
-        scrolled
-          ? "border-secondary/12 bg-bg-light/85 backdrop-blur-md dark:border-white/10 dark:bg-bg-dark/80"
+        scrolled || menuOpen
+          ? "border-hairline bg-paper/85 backdrop-blur-md"
           : "border-transparent bg-transparent"
       )}
     >
-      <nav ref={navRef} aria-label="Primary">
+      {/* Mobile takeover — curtain drops from the bar, sits beneath it */}
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.div
+            key="mobile-menu"
+            onClick={() => setMenuOpen(false)}
+            initial={{ clipPath: "inset(0 0 100% 0)" }}
+            animate={{ clipPath: "inset(0 0 0% 0)" }}
+            exit={{ clipPath: "inset(0 0 100% 0)" }}
+            transition={{ duration: 0.45, ease: EASE }}
+            className="fixed inset-0 z-0 overflow-hidden bg-paper/95 backdrop-blur-xl md:hidden"
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-8 top-1/2 -translate-y-1/2 select-none font-deva text-[44vw] leading-none text-ink/5"
+            >
+              आ
+            </span>
+
+            <Container className="relative flex h-full flex-col justify-center pb-10 pt-20">
+              <nav aria-label="Mobile" className="flex flex-col">
+                {NAV_LINKS.map((link, i) => (
+                  <motion.a
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => setMenuOpen(false)}
+                    initial={{ opacity: 0, y: 24 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 12 }}
+                    transition={{ duration: 0.4, delay: 0.12 + i * 0.06, ease: EASE }}
+                    aria-current={activeHref === link.href ? "page" : undefined}
+                    className="flex items-baseline gap-4 border-b border-hairline py-5"
+                  >
+                    <span
+                      className={cn(
+                        "font-mono text-xs",
+                        activeHref === link.href ? "text-lapis" : "text-gilt"
+                      )}
+                    >
+                      {pad(i + 1)}
+                    </span>
+                    <span className="font-display text-4xl font-medium tracking-tight text-ink">
+                      {link.label}
+                    </span>
+                  </motion.a>
+                ))}
+              </nav>
+
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ delay: 0.45, duration: 0.4 }}
+                className="mt-10 flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.18em] text-ink/45"
+              >
+                <span>Delhi, IN</span>
+                <a
+                  href="mailto:aadarshakmishra16@gmail.com"
+                  className="normal-case tracking-normal transition-colors hover:text-lapis"
+                >
+                  aadarshakmishra16@gmail.com
+                </a>
+              </motion.div>
+            </Container>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <nav aria-label="Primary" className="relative z-10">
         <Container>
           <div className="flex items-center justify-between py-4">
-            {/* Logo mark — corner ticks echo the cursor's viewfinder brackets */}
-            <a
-              href="#hero"
-              className="group flex items-center gap-3 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2"
-              aria-label="Home"
-            >
+            {/* The आ mark — Rozha One framed by viewfinder ticks */}
+            <a href="#hero" aria-label="Aadarsh Mishra — back to top" className="group flex items-center gap-3">
               <motion.span
-                whileHover={{ scale: 1.06, rotate: -3 }}
-                whileTap={{ scale: 0.94 }}
-                className="relative flex h-9 w-9 items-center justify-center font-display text-sm font-bold text-secondary"
+                whileHover={{ scale: 1.05, rotate: -2 }}
+                whileTap={{ scale: 0.95 }}
+                transition={{ type: "spring", stiffness: 400, damping: 17 }}
+                className="relative flex h-10 w-10 items-center justify-center font-deva text-[22px] leading-none text-ink"
               >
+                आ
                 {[
-                  "top-0 left-0 border-t border-l",
-                  "top-0 right-0 border-t border-r",
+                  "left-0 top-0 border-l border-t",
+                  "right-0 top-0 border-r border-t",
                   "bottom-0 left-0 border-b border-l",
                   "bottom-0 right-0 border-b border-r",
                 ].map((pos) => (
                   <span
                     key={pos}
                     className={cn(
-                      "absolute h-2.5 w-2.5 border-secondary/50 transition-colors duration-300 group-hover:border-secondary",
+                      "absolute h-2.5 w-2.5 border-gilt/70 transition-colors duration-300 group-hover:border-lapis",
                       pos
                     )}
                   />
                 ))}
-                A
               </motion.span>
-              <span className="hidden font-display text-lg font-semibold tracking-tight text-text-light transition-colors group-hover:text-secondary dark:text-text-dark sm:inline">
-                आदर्श मिश्रा
+              <span className="hidden font-display text-lg font-medium tracking-tight text-ink sm:inline">
+                Aadarsh Mishra
               </span>
             </a>
 
-            {/* Desktop links — index number + underline, matching the skills catalog */}
+            {/* Desktop — catalogue numerals + drawn underline */}
             <div className="hidden items-center gap-1 md:flex">
               {NAV_LINKS.map((link, i) => {
                 const isActive = activeHref === link.href;
@@ -166,12 +244,12 @@ function NavBar() {
                     key={link.href}
                     href={link.href}
                     aria-current={isActive ? "page" : undefined}
-                    className="group relative flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
+                    className="group relative flex items-baseline gap-2 rounded-md px-4 py-2 text-sm font-medium"
                   >
                     <span
                       className={cn(
                         "font-mono text-[11px] transition-colors duration-300",
-                        isActive ? "text-accent" : "text-secondary/40 group-hover:text-secondary/70"
+                        isActive ? "text-lapis" : "text-gilt group-hover:text-lapis"
                       )}
                     >
                       {pad(i + 1)}
@@ -179,15 +257,13 @@ function NavBar() {
                     <span
                       className={cn(
                         "relative transition-colors duration-300",
-                        isActive
-                          ? "text-text-light dark:text-text-dark"
-                          : "text-text-light/70 group-hover:text-text-light dark:text-text-dark/70 dark:group-hover:text-text-dark"
+                        isActive ? "text-ink" : "text-ink/65 group-hover:text-ink"
                       )}
                     >
                       {link.label}
                       <span
                         className={cn(
-                          "absolute -bottom-1 left-0 h-px w-full origin-left bg-accent transition-transform duration-300",
+                          "absolute -bottom-0.5 left-0 h-px w-full origin-left bg-lapis transition-transform duration-300",
                           isActive ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
                         )}
                       />
@@ -197,12 +273,12 @@ function NavBar() {
               })}
             </div>
 
-            {/* Actions */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
+              {/* Nocturne toggle — the eclipse sweeps out of this exact pixel */}
               <button
                 onClick={toggleTheme}
-                aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-                className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-md border border-secondary/15 text-text-light transition-colors hover:border-secondary/40 hover:bg-secondary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary dark:text-text-dark dark:hover:bg-white/5"
+                aria-label={`Switch to ${theme === "dark" ? "daylight" : "nocturne"}`}
+                className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-hairline text-gilt transition-colors duration-300 hover:border-lapis/50 hover:text-lapis active:scale-95"
               >
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.span
@@ -213,83 +289,47 @@ function NavBar() {
                     transition={{ duration: 0.3, type: "spring", stiffness: 300, damping: 20 }}
                     className="absolute inset-0 flex items-center justify-center"
                   >
-                    {theme === "dark" ? <Sun size={17} strokeWidth={2.2} /> : <Moon size={17} strokeWidth={2.2} />}
+                    {theme === "dark" ? (
+                      <Sun size={16} strokeWidth={2} />
+                    ) : (
+                      <Moon size={16} strokeWidth={2} />
+                    )}
                   </motion.span>
                 </AnimatePresence>
               </button>
 
               <button
-                onClick={() => setMenuOpen((v) => !v)}
+                onClick={() => {
+                  setMenuOpen((v) => !v);
+                  setVisible(true);
+                }}
                 aria-label={menuOpen ? "Close menu" : "Open menu"}
                 aria-expanded={menuOpen}
-                className="flex h-9 w-9 items-center justify-center rounded-md border border-secondary/15 text-text-light transition-colors hover:border-secondary/40 hover:bg-secondary/5 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary dark:text-text-dark dark:hover:bg-white/5 md:hidden"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-hairline text-ink/70 transition-colors duration-300 hover:border-lapis/50 hover:text-ink active:scale-95 md:hidden"
               >
                 <motion.div
                   animate={{ rotate: menuOpen ? 90 : 0 }}
                   transition={{ type: "spring", stiffness: 300, damping: 20 }}
                 >
-                  {menuOpen ? <X size={17} strokeWidth={2.2} /> : <Menu size={17} strokeWidth={2.2} />}
+                  {menuOpen ? (
+                    <X size={16} strokeWidth={2.2} />
+                  ) : (
+                    <Menu size={16} strokeWidth={2.2} />
+                  )}
                 </motion.div>
               </button>
             </div>
           </div>
         </Container>
 
-        {/* Scroll progress — a thin instrument gauge along the bar's own edge */}
-        <div className="h-px w-full bg-secondary/8 dark:bg-white/5">
+        {/* Reading progress — a gilt hairline along the bar's edge */}
+        <div className="h-px w-full bg-hairline">
           <motion.div
-            className="h-px bg-accent"
+            className="h-px bg-gilt"
             style={{ width: `${progress * 100}%` }}
             transition={{ duration: 0.1 }}
           />
         </div>
-
-        {/* Mobile dropdown */}
-        <AnimatePresence>
-          {menuOpen && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              className="overflow-hidden border-b border-secondary/12 bg-bg-light/95 backdrop-blur-md dark:border-white/10 dark:bg-bg-dark/95 md:hidden"
-            >
-              <Container>
-                <div className="flex flex-col py-2">
-                  {NAV_LINKS.map((link, i) => {
-                    const isActive = activeHref === link.href;
-                    return (
-                      <motion.a
-                        key={link.href}
-                        href={link.href}
-                        onClick={() => setMenuOpen(false)}
-                        initial={{ opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -10 }}
-                        transition={{ duration: 0.25, delay: i * 0.05 }}
-                        aria-current={isActive ? "page" : undefined}
-                        className="flex items-center gap-3 border-b border-secondary/8 py-3.5 text-base font-medium last:border-b-0 focus-visible:outline-none dark:border-white/5"
-                      >
-                        <span className={cn("font-mono text-xs", isActive ? "text-accent" : "text-secondary/40")}>
-                          {pad(i + 1)}
-                        </span>
-                        <span
-                          className={
-                            isActive
-                              ? "text-text-light dark:text-text-dark"
-                              : "text-text-light/70 dark:text-text-dark/70"
-                          }
-                        >
-                          {link.label}
-                        </span>
-                      </motion.a>
-                    );
-                  })}
-                </div>
-              </Container>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </nav>
     </motion.header>
   );
