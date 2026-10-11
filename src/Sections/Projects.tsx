@@ -1,270 +1,461 @@
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  motion,
   AnimatePresence,
-  useMotionValue,
-  useSpring,
+  motion,
   useReducedMotion,
+  useScroll,
+  useTransform,
 } from "framer-motion";
-import { ChevronDown, ExternalLink } from "lucide-react";
+import { ArrowUpRight, X } from "lucide-react";
 import { SiGithub } from "react-icons/si";
-import { projects } from "../Data/Project";
+import { projects, type Project } from "../Data/Project";
 import Container from "../components/Ui/Container";
-import SectionHeading from "../components/Ui/SectionHeader";
+
+const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+function pad(n: number) {
+  return String(n).padStart(2, "0");
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Typographic cover — the fallback when a project has no (or a
+   broken) screenshot. Title set large, discipline + year as the
+   meta line. Reads as a deliberate editorial plate, never as an
+   error state, so unfinished entries can ship.
+   ───────────────────────────────────────────────────────────── */
+function TypographicCover({ project, large = false }: { project: Project; large?: boolean }) {
+  return (
+    <div className="absolute inset-0 flex flex-col justify-between p-6 md:p-10">
+      <div className="flex items-baseline justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-ink/40">
+        <span>{project.discipline}</span>
+        <span>{project.year || "TBD"}</span>
+      </div>
+      <p
+        className={`font-display font-semibold uppercase tracking-tight text-ink/85 ${
+          large ? "text-4xl md:text-7xl" : "text-3xl md:text-5xl"
+        }`}
+      >
+        {project.title}
+      </p>
+      <p className="max-w-[40ch] text-sm leading-relaxed text-ink/50">
+        {project.oneLiner}
+      </p>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Media plate — the framed screenshot. The image sits inside a
+   wrapper 16% taller than the frame and drifts ±6% against the
+   scroll, so you look INTO the work rather than at a flat jpeg.
+   Hover zoom lives on the img itself (CSS), parallax on the
+   wrapper (framer) — separate elements, transforms never fight.
+   ───────────────────────────────────────────────────────────── */
+function MediaPlate({
+  project,
+  reduced,
+  onOpen,
+}: {
+  project: Project;
+  reduced: boolean;
+  onOpen: () => void;
+}) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [broken, setBroken] = useState(false);
+  const hasImage = !!project.coverImage && !broken;
+
+  const { scrollYProgress } = useScroll({
+    target: frameRef,
+    offset: ["start end", "end start"],
+  });
+  const y = useTransform(scrollYProgress, [0, 1], ["-6%", "6%"]);
+
+  return (
+    <div
+      ref={frameRef}
+      role="button"
+      tabIndex={0}
+      aria-label={`Open ${project.title} case study`}
+      onClick={onOpen}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpen();
+        }
+      }}
+      data-cursor="view"
+      className="group relative aspect-[16/10] w-full cursor-pointer overflow-hidden border border-hairline bg-raised transition-colors duration-300 hover:border-accent/40"
+    >
+      {hasImage ? (
+        <motion.div
+          style={reduced ? undefined : { y }}
+          className="absolute inset-x-0 bottom-[-8%] top-[-8%]"
+        >
+          <img
+            src={project.coverImage}
+            alt={`${project.title} — interface`}
+            onError={() => setBroken(true)}
+            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+          />
+        </motion.div>
+      ) : (
+        <TypographicCover project={project} />
+      )}
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────
+   One work plate — the alternating row. Number/title side and
+   image side swap positions per row so the page reads as a
+   sequence, not a stack of identical cards.
+   ───────────────────────────────────────────────────────────── */
+function Plate({
+  project,
+  index,
+  reduced,
+  onOpen,
+}: {
+  project: Project;
+  index: number;
+  reduced: boolean;
+  onOpen: () => void;
+}) {
+  const flipped = index % 2 === 1;
+
+  return (
+    <motion.article
+      initial={{ opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.15 }}
+      transition={{ duration: 0.55, ease: EASE }}
+      className="grid items-center gap-8 border-t border-hairline py-14 md:grid-cols-12 md:gap-12 md:py-20"
+    >
+      {/* Text column */}
+      <div className={`md:col-span-5 ${flipped ? "md:order-2" : "md:order-1"}`}>
+        <div className="flex items-baseline gap-3 font-mono text-[11px] uppercase tracking-[0.18em]">
+          <span className="text-accent">{pad(index + 1)}</span>
+          {project.year && <span className="text-ink/40">{project.year}</span>}
+          <span className="text-ink/40">{project.discipline}</span>
+        </div>
+
+        <button
+          onClick={onOpen}
+          className="group mt-3 block text-left"
+          aria-label={`Open ${project.title} case study`}
+        >
+          <h3 className="font-display text-4xl font-semibold tracking-tight text-ink transition-colors duration-300 group-hover:text-accent md:text-5xl">
+            {project.title}
+          </h3>
+        </button>
+
+        <p className="mt-3 max-w-[42ch] text-[15px] leading-relaxed text-ink/65">
+          {project.oneLiner}
+        </p>
+
+        {project.tech.length > 0 && (
+          <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.08em] text-ink/45">
+            {project.tech.slice(0, 5).join(" / ")}
+            {project.tech.length > 5 ? " / …" : ""}
+          </p>
+        )}
+
+        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <button
+            onClick={onOpen}
+            className="group inline-flex items-center gap-1.5 text-[14px] font-medium text-ink transition-colors hover:text-accent"
+          >
+            Case study
+            <ArrowUpRight
+              size={14}
+              aria-hidden="true"
+              className="text-accent transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+            />
+          </button>
+          {project.link && (
+            <a
+              href={project.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[14px] font-medium text-ink/60 transition-colors hover:text-accent"
+            >
+              Live site ↗
+            </a>
+          )}
+          {project.github && (
+            <a
+              href={project.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${project.title} source on GitHub`}
+              className="text-ink/45 transition-colors hover:text-ink"
+            >
+              <SiGithub size={16} />
+            </a>
+          )}
+        </div>
+      </div>
+
+      {/* Image column */}
+      <div className={`md:col-span-7 ${flipped ? "md:order-1" : "md:order-2"}`}>
+        <MediaPlate project={project} reduced={reduced} onOpen={onOpen} />
+      </div>
+    </motion.article>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Case study overlay — takes over the full screen, curtain up.
+   Scroll-locked while open, Esc / X to close, focus returns to
+   the element that opened it. "Next" swaps the project inside
+   with a crossfade and rewinds the overlay's own scroll.
+   ───────────────────────────────────────────────────────────── */
+function CaseStudy({
+  index,
+  onClose,
+  onNext,
+}: {
+  index: number;
+  onClose: () => void;
+  onNext: () => void;
+}) {
+  const project = projects[index];
+  const reduced = useReducedMotion();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const restoreRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    restoreRef.current = document.activeElement as HTMLElement | null;
+
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+    document.body.style.overflow = "hidden";
+    document.body.style.paddingRight = `${scrollbarWidth}px`;
+    closeRef.current?.focus();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+
+    return () => {
+      document.body.style.overflow = "";
+      document.body.style.paddingRight = "";
+      window.removeEventListener("keydown", onKey);
+      restoreRef.current?.focus?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const nextProject = projects[(index + 1) % projects.length];
+
+  return (
+    <motion.div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${project.title} — case study`}
+      initial={{ y: "100%" }}
+      animate={{ y: 0 }}
+      exit={{ y: "100%" }}
+      transition={{ duration: 0.5, ease: EASE }}
+      className="fixed inset-0 z-[150] bg-paper"
+    >
+      <div ref={scrollRef} className="h-full overflow-y-auto overscroll-contain">
+        {/* Bar — stays pinned, always shows the way out */}
+        <div className="sticky top-0 z-10 border-b border-hairline bg-paper/90 backdrop-blur-md">
+          <Container className="flex items-center justify-between py-4">
+            <span className="truncate font-mono text-[11px] uppercase tracking-[0.18em] text-ink/50">
+              {pad(index + 1)} — {project.title}
+            </span>
+            <button
+              ref={closeRef}
+              onClick={onClose}
+              aria-label="Close case study"
+              className="flex h-9 w-9 shrink-0 items-center justify-center border border-hairline text-ink/70 transition-colors hover:border-accent/50 hover:text-accent active:scale-95"
+            >
+              <X size={16} strokeWidth={2.2} />
+            </button>
+          </Container>
+        </div>
+
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={project.id}
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.3, ease: EASE }}
+            onAnimationComplete={() => scrollRef.current?.scrollTo({ top: 0 })}
+            className="pb-24 pt-10 md:pt-16"
+          >
+            <Container>
+              <h3 className="font-display text-4xl font-semibold tracking-tight text-ink md:text-6xl">
+                {project.title}
+              </h3>
+
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[11px] uppercase tracking-[0.16em] text-ink/45">
+                {[project.year, project.discipline].filter(Boolean).map((m) => (
+                  <span key={m}>{m}</span>
+                ))}
+                {project.link && (
+                  <a
+                    href={project.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-accent transition-opacity hover:opacity-70"
+                  >
+                    Live site ↗
+                  </a>
+                )}
+                {project.github && (
+                  <a
+                    href={project.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-accent transition-opacity hover:opacity-70"
+                  >
+                    Source ↗
+                  </a>
+                )}
+              </div>
+
+              {/* Cover — image if it exists, typographic if not */}
+              <div className="relative mt-10 aspect-[16/9] w-full overflow-hidden border border-hairline bg-raised">
+                {project.coverImage ? (
+                  <img
+                    src={project.coverImage}
+                    alt={`${project.title} — interface`}
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).style.display = "none";
+                    }}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <TypographicCover project={project} large />
+                )}
+              </div>
+
+              <p className="mt-12 max-w-[65ch] text-base leading-[1.8] text-ink/80 md:text-lg">
+                {project.description || project.oneLiner}
+              </p>
+
+              {project.highlights.length > 0 && (
+                <div className="mt-14 max-w-[65ch]">
+                  <h4 className="font-mono text-[11px] uppercase tracking-[0.25em] text-ink/45">
+                    How it&apos;s built
+                  </h4>
+                  <ol className="mt-5">
+                    {project.highlights.map((h, i) => (
+                      <li
+                        key={i}
+                        className="grid grid-cols-[2.5rem_1fr] gap-4 border-t border-hairline py-4 last:border-b"
+                      >
+                        <span className="pt-0.5 font-mono text-[11px] text-accent">
+                          {pad(i + 1)}
+                        </span>
+                        <p className="text-[15px] leading-relaxed text-ink/75">{h}</p>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+
+              {project.tech.length > 0 && (
+                <div className="mt-12 flex flex-wrap gap-2">
+                  {project.tech.map((t) => (
+                    <span
+                      key={t}
+                      className="border border-hairline px-2.5 py-1 font-mono text-[11px] uppercase tracking-wide text-ink/60"
+                    >
+                      {t}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {/* Next — the walk continues without leaving the room */}
+              <button
+                onClick={onNext}
+                className="group mt-20 flex w-full items-center justify-between gap-4 border-t border-hairline pt-7 text-left"
+              >
+                <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-ink/40">
+                  Next — {pad((index + 1) % projects.length + 1)}
+                </span>
+                <span className="flex items-center gap-2 font-display text-2xl font-semibold tracking-tight text-ink transition-colors duration-300 group-hover:text-accent md:text-4xl">
+                  {nextProject.title}
+                  <ArrowUpRight
+                    size={22}
+                    aria-hidden="true"
+                    className="text-accent transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1"
+                  />
+                </span>
+              </button>
+            </Container>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </motion.div>
+  );
+}
+
+/* ───────────────────────────────────────────────────────────── */
 
 function Projects() {
-  const [hovered, setHovered] = useState<number | null>(null);
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const listRef = useRef<HTMLDivElement>(null);
-  const prefersReducedMotion = useReducedMotion();
+  const reduced = useReducedMotion();
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
 
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
-  const springX = useSpring(mouseX, { damping: 26, stiffness: 300, mass: 0.5 });
-  const springY = useSpring(mouseY, { damping: 26, stiffness: 300, mass: 0.5 });
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = listRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    mouseX.set(e.clientX - rect.left);
-    mouseY.set(e.clientY - rect.top);
-  };
-
-  const hoveredProject = hovered !== null && expanded === null ? projects[hovered] : null;
-
-  const toggleExpanded = (id: string) => {
-    setExpanded((curr) => (curr === id ? null : id));
-  };
-  const stop = (e: React.MouseEvent) => e.stopPropagation();
+  // Stable identities — the overlay's mount effect depends on these.
+  const close = useCallback(() => setOpenIndex(null), []);
+  const next = useCallback(
+    () => setOpenIndex((i) => (i === null ? null : (i + 1) % projects.length)),
+    []
+  );
 
   return (
     <section id="projects" className="relative py-24 md:py-32">
       <Container>
-        <div className="mb-14 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <SectionHeading eyebrow="Portfolio" title="Selected work" />
-          <p className="text-sm tracking-wide text-text-light/40 dark:text-text-dark/40">
-            {String(projects.length).padStart(2, "0")} projects
-          </p>
+        <div className="mb-10 flex items-end justify-between gap-6 md:mb-14">
+          <motion.h2
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.6 }}
+            transition={{ duration: 0.55, ease: EASE }}
+            className="font-display text-5xl font-semibold uppercase tracking-tight text-ink md:text-7xl"
+          >
+            Work
+          </motion.h2>
+          <motion.p
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5, delay: 0.15 }}
+            className="hidden pb-2 text-right font-mono text-[11px] uppercase leading-relaxed tracking-[0.14em] text-ink/40 md:block"
+          >
+            {pad(projects.length)} projects —<br />
+            full-stack · AI · systems
+          </motion.p>
         </div>
 
-        <div
-          ref={listRef}
-          onMouseMove={handleMouseMove}
-          onMouseLeave={() => setHovered(null)}
-          className="relative border-t border-black/10 dark:border-white/10"
-        >
-          {projects.map((project, i) => {
-            const isExpanded = expanded === project.id;
-
-            return (
-              <div
-                key={project.id}
-                className="border-b border-black/10 last:border-0 dark:border-white/10"
-              >
-                {/* Row click toggles the dropdown */}
-                <motion.div
-                  role="button"
-                  tabIndex={0}
-                  onMouseEnter={() => setHovered(i)}
-                  onClick={() => toggleExpanded(project.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") toggleExpanded(project.id);
-                  }}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.3 }}
-                  transition={{ duration: 0.5, delay: i * 0.05 }}
-                  aria-expanded={isExpanded}
-                  className="group relative flex w-full cursor-pointer items-center justify-between gap-4 py-8 text-left md:py-10"
-                >
-                  <div className="flex items-center gap-5 md:gap-8">
-                    <span className="font-mono text-sm text-text-light/30 dark:text-text-dark/30">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <div>
-                      <h3
-                        className={`font-display text-2xl font-bold tracking-tight transition-colors duration-300 md:text-4xl ${
-                          hovered === i
-                            ? "text-secondary"
-                            : "text-text-light dark:text-text-dark"
-                        }`}
-                      >
-                        {project.title}
-                      </h3>
-                      <p className="mt-1 font-mono text-xs uppercase tracking-wide text-text-light/35 dark:text-text-dark/35 md:hidden">
-                        {project.tech.slice(0, 3).join(" · ")}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3 md:gap-6">
-                    <div className="hidden items-center gap-4 md:flex">
-                      {project.tech.slice(0, 3).map((t) => (
-                        <span
-                          key={t}
-                          className="font-mono text-xs uppercase tracking-wide text-text-light/40 dark:text-text-dark/40"
-                        >
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-
-                    <img
-                      src={project.coverImage}
-                      alt=""
-                      className="h-12 w-16 shrink-0 rounded-md object-cover md:hidden"
-                    />
-
-                    {/* Goes straight to the live site its own hit target,
-                        separate from the row's dropdown toggle */}
-                    {project.link && (
-                      <a
-                        href={project.link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={stop}
-                        aria-label={`Open ${project.title} live site`}
-                        className={`hidden shrink-0 transition-all duration-300 md:block ${
-                          hovered === i
-                            ? "-translate-y-1 translate-x-1 text-secondary"
-                            : "text-text-light/30 dark:text-text-dark/30"
-                        }`}
-                      >
-                        <ExternalLink size={22} />
-                      </a>
-                    )}
-
-                    {/* Dropdown toggle indicator visual only, the whole
-                        row already handles the click */}
-                    <motion.span
-                      animate={{ rotate: isExpanded ? 180 : 0 }}
-                      transition={{ duration: 0.25 }}
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-black/10 text-text-light/50 dark:border-white/15 dark:text-text-dark/50"
-                    >
-                      <ChevronDown size={16} />
-                    </motion.span>
-                  </div>
-                </motion.div>
-
-                {/* Accordion detail panel */}
-                <AnimatePresence initial={false}>
-                  {isExpanded && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                      className="overflow-hidden"
-                    >
-                      <div className="grid gap-8 pb-10 md:grid-cols-[1fr_1.4fr]">
-                        <img
-                          src={project.coverImage}
-                          alt={project.title}
-                          className="h-48 w-full rounded-xl border border-black/10 object-cover dark:border-white/10 md:h-full"
-                        />
-
-                        <div>
-                          Real write-up — falls back to blurb if 
-                          <p className="text-base leading-relaxed text-text-light/70 dark:text-text-dark/70">
-                            {project.description}
-                          </p>
-
-                          <div className="mt-4 flex flex-wrap gap-2">
-                            {project.tech.map((t) => (
-                              <span
-                                key={t}
-                                className="rounded-full border border-secondary/20 bg-secondary/[0.06] px-3 py-1 text-xs text-text-light/70 dark:text-text-dark/70"
-                              >
-                                {t}
-                              </span>
-                            ))}
-                          </div>
-
-                          <div className="mt-6 flex gap-5">
-                            {project.link && (
-                              <a
-                                href={project.link}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={stop}
-                                className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:opacity-80"
-                              >
-                                <ExternalLink size={15} />
-                                Visit site
-                              </a>
-                            )}
-                            {project.github && (
-                              <a
-                                href={project.github}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={stop}
-                                className="inline-flex items-center gap-1.5 text-sm font-medium text-text-light/70 hover:text-secondary dark:text-text-dark/70"
-                              >
-                                <SiGithub size={14} />
-                                GitHub
-                              </a>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            );
-          })}
-
-          {!prefersReducedMotion && (
-            <AnimatePresence>
-              {hoveredProject && (
-                <motion.div
-                  style={{ x: springX, y: springY }}
-                  initial={{ opacity: 0, scale: 0.85, rotate: -3 }}
-                  animate={{ opacity: 1, scale: 1, rotate: -1 }}
-                  exit={{ opacity: 0, scale: 0.88, rotate: 2 }}
-                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                  className="pointer-events-none absolute left-0 top-0 z-20 hidden h-72 w-80 -ml-40 -mt-80 md:block"
-                >
-
-                    <div className="absolute -inset-6 rounded-[2rem] bg-secondary/40 blur-[40px]" />
-                  <div className="flex h-full w-full flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white p-2.5 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)] dark:border-white/10 dark:bg-[#1A1A1D]">
-                    <div className="relative flex-1 overflow-hidden rounded-xl">
-                      <AnimatePresence mode="wait">
-                        <motion.img
-                          key={hoveredProject.id}
-                          src={hoveredProject.coverImage}
-                          alt={hoveredProject.title}
-                          initial={{ opacity: 0, scale: 1.08 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          exit={{ opacity: 0 }}
-                          transition={{ duration: 0.25 }}
-                          className="h-full w-full object-cover"
-                        />
-                      </AnimatePresence>
-                    </div>
-
-                    {/* Caption sits in the mount margin, not overlaid on
-                        the image — reads as a print label, not a sticker. */}
-                    <div className="mt-2.5 flex items-center justify-between border-t border-black/[0.06] pt-2.5 dark:border-white/10">
-                      <span className="min-w-0 truncate pr-2 font-display text-sm font-medium text-text-light dark:text-text-dark">
-                        {hoveredProject.title}
-                      </span>
-                      <span className="flex shrink-0 items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-accent">
-                        View
-                        <ExternalLink size={11} />
-                      </span>
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          )}
+        <div>
+          {projects.map((project, i) => (
+            <Plate
+              key={project.id}
+              project={project}
+              index={i}
+              reduced={!!reduced}
+              onOpen={() => setOpenIndex(i)}
+            />
+          ))}
         </div>
       </Container>
+
+      <AnimatePresence>
+        {openIndex !== null && (
+          <CaseStudy index={openIndex} onClose={close} onNext={next} />
+        )}
+      </AnimatePresence>
     </section>
   );
 }
 
 export default Projects;
-
