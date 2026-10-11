@@ -3,49 +3,42 @@ import { skills } from "../Data/Skils";
 import SkillIndex from "../components/SkillIndex";
 import Container from "../components/Ui/Container";
 
+const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+function pad(n: number) {
+  return String(n).padStart(2, "0");
+}
+
 function Skills() {
   return (
-    <section id="skills" className="py-24 md:py-32">
+    <section id="skills" className="relative py-24 md:py-32">
       <Container>
-        <motion.p
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 0.5 }}
-          className="mb-4 font-mono text-sm uppercase tracking-[0.3em] text-secondary"
-        >
-          Stack
-        </motion.p>
-
-        <motion.h2
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 0.5, delay: 0.05 }}
-          className="max-w-2xl font-display text-3xl font-medium leading-tight tracking-tight text-text-light md:text-5xl dark:text-text-dark"
-        >
-          The instruments of my{" "}
-          <span className="italic text-text-light/40 dark:text-text-dark/40">
-            craft.
-          </span>
-        </motion.h2>
-
-        <motion.p
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="mt-6 max-w-xl text-base leading-relaxed text-text-light/60 dark:text-text-dark/60"
-        >
-          Cataloged, not ranked. Hover any tool to bring it into focus.
-        </motion.p>
+        <div className="mb-8 flex items-end justify-between gap-6 md:mb-10">
+          <motion.h2
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.6 }}
+            transition={{ duration: 0.55, ease: EASE }}
+            className="font-display text-5xl font-semibold uppercase tracking-tight text-ink md:text-6xl"
+          >
+            Stack
+          </motion.h2>
+          <motion.p
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5, delay: 0.15 }}
+            className="hidden pb-1.5 text-right font-mono text-[11px] uppercase tracking-[0.14em] text-ink/40 md:block"
+          >
+            {pad(skills.length)} groups — frontend to deployment
+          </motion.p>
+        </div>
 
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.5, delay: 0.15 }}
-          className="mt-16"
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.5, delay: 0.1, ease: EASE }}
         >
           <SkillIndex groups={skills} />
         </motion.div>
