@@ -88,21 +88,22 @@ export const projects: Project[] = [
     // link: "", // ← TODO if it's deployed
     github: "", // ← TODO
   },
-  {
+    {
     id: "incidentlens",
     title: "IncidentLens",
-    year: "", // ← TODO
-    discipline: "Ops · Tooling",
-    // ← TODO — send me, in the same shape as the four above:
-    //   oneLiner:      one breath, what it does
-    //   description:   2–3 sentences: what it is, how it works, why it exists
-    //   highlights:    3 bullets, concrete — what YOU built/fixed, with specifics
-    //   tech:          the real short list
-    //   link / github: if they exist
-    oneLiner: "",
-    description: "",
-    highlights: [],
-    tech: [],
-    coverImage: "",
+    year: "2026", 
+    discipline: "Ops · Reliability",
+    oneLiner: "Failed deployments, diagnosed from real log evidence — not unchecked AI claims.",
+    description:
+      "When a deployment fails and there's no SRE team on call, you're left with hundreds of log lines and a bad option: paste them into a chatbot and hope nothing sensitive leaks. IncidentLens redacts secrets before any analysis, runs six deterministic failure detectors over the log, and lets an optional AI layer — Amazon Bedrock's Nova Lite — write the explanations. The AI never gets the final say: every finding must cite evidence that actually exists at the cited line, and anything unverifiable is rejected.",
+    highlights: [
+      "Secret redaction before analysis — sensitive values are stripped before anything reaches the AI layer.",
+      "Six deterministic failure detectors plus optional AI explanations via Amazon Bedrock Nova Lite, with graceful degradation when the AI layer is unavailable.",
+      "A deterministic citation validator checks every AI finding against the original log lines — unverifiable findings are rejected, never presented as diagnoses.",
+    ],
+    tech: ["TypeScript", "React.js", "Node.js", "Amazon Bedrock", "AWS"], // ← confirm/correct — I guessed from the shape
+    coverImage: "/projects/incidentlens.png",
+    link: "https://main.d3q0kud5rfn74o.amplifyapp.com/", // ← TODO if deployed
+    github: "https://github.com/Aadarsh6/IncidentLense", 
   },
 ];
