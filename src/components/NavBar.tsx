@@ -230,9 +230,9 @@ function NavBar() {
                   />
                 ))}
               </motion.span>
-              <span className="hidden font-display text-lg font-medium tracking-tight text-ink sm:inline">
-                Aadarsh Mishra
-              </span>
+              <span className="hidden text-[15px] font-semibold tracking-tight text-ink sm:inline">
+  Aadarsh Mishra
+</span>
             </a>
 
             {/* Desktop — catalogue numerals + drawn underline */}
