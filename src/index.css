@@ -2,52 +2,141 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
-  --font-display: "ClashDisplay", sans-serif;
-  --font-body: "Satoshi", sans-serif;
+/* ════════════════════════════════════════════════════════════════
+   NOCTURNE — one gallery, two rooms
 
-  --color-accent: #008264;
-  --color-secondary: #24476E; 
-  --color-bg-light: #F3F1EC;    /* warm muted off-white, not stark white */
-  --color-bg-dark: #0D0D0F;
-  --color-text-light: #16161A;
-  --color-text-dark: #F2F2F0;
-}
+   Daylight  · ivory paper, warm ink, ultramarine, old gold
+   Nocturne  · varnished blue-black, bone, lit lapis, gilt
+
+   One semantic name per role; the VALUE flips with `.dark` on <html>.
+   There is no "light set" and "dark set" of classes to keep in sync —
+   which is exactly why light mode could never stay un-broken before.
+   ════════════════════════════════════════════════════════════════ */
 
 :root {
-  --intro-glow: color-mix(in srgb, var(--color-secondary) 10%, transparent);
+  color-scheme: light;
+
+  --paper: #f4f1e8;        /* ivory walls              */
+  --raised: #fbf9f1;       /* mounted cards / plates   */
+  --ink: #1d1b16;          /* warm near-black          */
+  --lapis: #2244a8;        /* ultramarine — text/lines */
+  --lapis-fill: #2244a8;   /* button fill, white label */
+  --gilt: #a8842c;         /* old gold — rules, numerals */
+
+  --hairline: color-mix(in srgb, var(--ink) 14%, transparent);
+  --grain: 0.034;
+
+  /* Bridges for files not yet rewritten — they read these raw. */
+  --color-secondary: var(--lapis);
+  --accent: var(--lapis);
+  --intro-glow: color-mix(in srgb, var(--lapis) 9%, transparent);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --paper: #0a0d18;        /* varnished night            */
+  --raised: #101528;
+  --ink: #ece7d9;          /* bone                       */
+  --lapis: #7d92f0;        /* lit lapis, reads on black  */
+  --lapis-fill: #2a4ec0;   /* button fill, white label   */
+  --gilt: #d6b36a;         /* gilt under lamplight       */
+
+  --hairline: color-mix(in srgb, var(--ink) 14%, transparent);
+  --grain: 0.022;
+
+  --intro-glow: color-mix(in srgb, var(--lapis) 18%, transparent);
+}
+
+@theme inline {
+  --font-display: "Clash Display", "ClashDisplay", sans-serif;
+  --font-body: "Satoshi", sans-serif;
+
+  --color-paper: var(--paper);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-lapis: var(--lapis);
+  --color-lapis-fill: var(--lapis-fill);
+  --color-gilt: var(--gilt);
+  --color-hairline: var(--hairline);
+
+  /* Legacy aliases — untouched files keep compiling while we migrate. */
+  --color-bg-light: var(--paper);
+  --color-bg-dark: var(--paper);
+  --color-text-light: var(--ink);
+  --color-text-dark: var(--ink);
+  --color-accent: var(--lapis);
+  --color-secondary: var(--lapis);
 }
 
 html {
-  font-family: var(--font-body);
+  font-family: "Satoshi", ui-sans-serif, system-ui, sans-serif;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 25%, transparent) transparent;
 }
 
 body {
   position: relative;
-  background-color: var(--color-bg-light);
-  color: var(--color-text-light);
-  transition: background-color 0.3s ease, color 0.3s ease;
+  background-color: var(--paper);
+  color: var(--ink);
+  transition: background-color 0.5s ease, color 0.5s ease;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-.dark body {
-  background-color: var(--color-bg-dark);
-  color: var(--color-text-dark);
-}
-
-.dark {
-  --color-secondary: #4A6FA5;   /* ink blue — lighter/softer for contrast on black */
-  --intro-glow: color-mix(in srgb, var(--color-secondary) 20%, transparent);
-}
-
+/* Film grain over the whole canvas — the varnish. */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
   pointer-events: none;
-  opacity: 0.025;
   z-index: 1;
+  opacity: var(--grain);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Nocturne only — the room's spotlight: edges fall into shadow. */
+.dark body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(
+    140% 110% at 50% 0%,
+    transparent 55%,
+    color-mix(in srgb, #000208 30%, transparent) 100%
+  );
+}
+
+::selection {
+  background-color: var(--lapis);
+  color: var(--paper);
+}
+::-moz-selection {
+  background-color: var(--lapis);
+  color: var(--paper);
+}
+
+:focus-visible {
+  outline: 2px solid var(--lapis);
+  outline-offset: 3px;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+  border: 3px solid var(--paper);
+  background-color: color-mix(in srgb, var(--ink) 22%, transparent);
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--gilt);
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -57,6 +146,8 @@ body::before {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* The custom cursor only exists where a mouse does. */
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
   *,
   *::before,
@@ -64,12 +155,10 @@ body::before {
     cursor: none !important;
   }
 }
-::selection {
-  background-color: var(--color-accent);
-  color: white;
-}
 
-::-moz-selection {
-  background-color: var(--color-accent);
-  color: white;
+/* TEMP until Step 3 — the old Hero button pairs bg-accent with a white
+   label; bright nocturne lapis would wash it out, so those get the deep
+   fill. Delete this block together with the old Hero. */
+.dark .bg-accent.text-white {
+  background-color: var(--lapis-fill);
 }
