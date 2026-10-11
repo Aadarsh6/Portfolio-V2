@@ -19,7 +19,7 @@ export const projects: Project[] = [
   {
     id: "glypha",
     title: "GLYPHA",
-    year: "", // ← TODO
+    year: "2026", // ← TODO
     discipline: "Systems · Security",
     oneLiner: "Encrypted peer-to-peer chat, straight through the terminal.",
     description:
@@ -32,12 +32,12 @@ export const projects: Project[] = [
     tech: ["Python", "TCP Sockets", "PyNaCl", "SQLite", "pytest"],
     coverImage: "/projects/glypha.png", // ← TODO (see cover notes)
     // link: none — terminal piece, GitHub carries it. Add if that changes.
-    github: "", // ← TODO
+    github: "https://github.com/Aadarsh6/GLYPHA", // ← TODO
   },
   {
     id: "x-craft",
     title: "X-craft",
-    year: "", // ← TODO
+    year: "2025", // ← TODO
     discipline: "AI Product",
     oneLiner: "A prompt in — a thread that sounds like you, out.",
     description:
@@ -55,7 +55,7 @@ export const projects: Project[] = [
   {
     id: "focuszen",
     title: "FocusZen",
-    year: "", // ← TODO
+    year: "2025", // ← TODO
     discipline: "Browser · Productivity",
     oneLiner: "Deep work, enforced at the browser itself.",
     description:
@@ -86,7 +86,7 @@ export const projects: Project[] = [
     tech: ["TypeScript", "Node.js", "Express", "PostgreSQL", "Prisma", "Groq", "Razorpay"],
     coverImage: "/projects/revive-ai.png", // ← TODO (see cover notes)
     // link: "", // ← TODO if it's deployed
-    github: "", // ← TODO
+    github: "https://github.com/Aadarsh6/Revenue-Recover-Razorpay-AI",
   },
     {
     id: "incidentlens",
