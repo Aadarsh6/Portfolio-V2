@@ -49,8 +49,10 @@
 }
 
 @theme inline {
-  --font-display: "Clash Display", "ClashDisplay", sans-serif;
-  --font-body: "Satoshi", sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
+  --font-body: "Satoshi", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-deva: "Rozha One", "Noto Serif Devanagari", serif;
 
   --color-paper: var(--paper);
   --color-raised: var(--raised);
@@ -71,8 +73,7 @@
 
 html {
   font-family: "Satoshi", ui-sans-serif, system-ui, sans-serif;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--ink) 25%, transparent) transparent;
+  font-optical-sizing: auto;
 }
 
 body {
