@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+/* Ghost numerals — outlined plate indexes behind the Work titles */
+.ghost-numeral {
+  color: transparent;
+  -webkit-text-stroke: 1.5px color-mix(in srgb, var(--ink) 14%, transparent);
+}
+@supports not (-webkit-text-stroke: 1px black) {
+  .ghost-numeral {
+    color: color-mix(in srgb, var(--ink) 8%, transparent);
+  }
+}import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AnimatePresence,
   motion,
@@ -17,12 +26,18 @@ function pad(n: number) {
   return String(n).padStart(2, "0");
 }
 
-/* ─────────────────────────────────────────────────────────────
-   Typographic cover — the fallback when a project has no (or a
-   broken) screenshot. Title set large, discipline + year as the
-   meta line. Reads as a deliberate editorial plate, never as an
-   error state, so unfinished entries can ship.
-   ───────────────────────────────────────────────────────────── */
+/* Viewfinder brackets — the site's targeting motif (logo, cursor, now
+   the plates): accent corner ticks that lock onto a work on hover. */
+const BRACKETS = [
+  "left-0 top-0 -translate-x-1.5 -translate-y-1.5 border-l border-t",
+  "right-0 top-0 translate-x-1.5 -translate-y-1.5 border-r border-t",
+  "bottom-0 left-0 -translate-x-1.5 translate-y-1.5 border-b border-l",
+  "bottom-0 right-0 translate-x-1.5 translate-y-1.5 border-b border-r",
+];
+
+/* Typographic cover — fallback when there's no screenshot. Title set
+   large, discipline + year as the meta line. Reads as a deliberate
+   editorial plate, never as an error state. */
 function TypographicCover({ project, large = false }: { project: Project; large?: boolean }) {
   return (
     <div className="absolute inset-0 flex flex-col justify-between p-6 md:p-10">
@@ -44,13 +59,11 @@ function TypographicCover({ project, large = false }: { project: Project; large?
   );
 }
 
-/* ─────────────────────────────────────────────────────────────
-   Media plate — the framed screenshot. The image sits inside a
-   wrapper 16% taller than the frame and drifts ±6% against the
-   scroll, so you look INTO the work rather than at a flat jpeg.
-   Hover zoom lives on the img itself (CSS), parallax on the
-   wrapper (framer) — separate elements, transforms never fight.
-   ───────────────────────────────────────────────────────────── */
+/* Media plate — framed screenshot with scroll parallax. The image
+   sits in a wrapper taller than the frame and drifts ±6% against the
+   scroll. Brackets live OUTSIDE the clipped frame so they can overhang
+   the edge; hover zoom lives on the img (CSS), parallax on the wrapper
+   (framer) — separate elements, transforms never fight. */
 function MediaPlate({
   project,
   reduced,
@@ -84,32 +97,38 @@ function MediaPlate({
         }
       }}
       data-cursor="view"
-      className="group relative aspect-[16/10] w-full cursor-pointer overflow-hidden border border-hairline bg-raised transition-colors duration-300 hover:border-accent/40"
+      className="group relative aspect-[16/10] w-full cursor-pointer"
     >
-      {hasImage ? (
-        <motion.div
-          style={reduced ? undefined : { y }}
-          className="absolute inset-x-0 bottom-[-8%] top-[-8%]"
-        >
-          <img
-            src={project.coverImage}
-            alt={`${project.title} — interface`}
-            onError={() => setBroken(true)}
-            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-          />
-        </motion.div>
-      ) : (
-        <TypographicCover project={project} />
-      )}
+      {BRACKETS.map((pos) => (
+        <span
+          key={pos}
+          aria-hidden="true"
+          className={`absolute z-10 h-3.5 w-3.5 border-accent opacity-0 transition-opacity duration-300 group-hover:opacity-100 ${pos}`}
+        />
+      ))}
+
+      <div className="absolute inset-0 overflow-hidden border border-hairline bg-raised transition-colors duration-300 group-hover:border-accent/40">
+        {hasImage ? (
+          <motion.div
+            style={reduced ? undefined : { y }}
+            className="absolute inset-x-0 bottom-[-8%] top-[-8%]"
+          >
+            <img
+              src={project.coverImage}
+              alt={`${project.title} — interface`}
+              onError={() => setBroken(true)}
+              className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+            />
+          </motion.div>
+        ) : (
+          <TypographicCover project={project} />
+        )}
+      </div>
     </div>
   );
 }
 
-/* ─────────────────────────────────────────────────────────────
-   One work plate — the alternating row. Number/title side and
-   image side swap positions per row so the page reads as a
-   sequence, not a stack of identical cards.
-   ───────────────────────────────────────────────────────────── */
+/* One work plate — the alternating row. */
 function Plate({
   project,
   index,
@@ -131,8 +150,15 @@ function Plate({
       transition={{ duration: 0.55, ease: EASE }}
       className="grid items-center gap-8 border-t border-hairline py-14 md:grid-cols-12 md:gap-12 md:py-20"
     >
-      {/* Text column */}
-      <div className={`md:col-span-5 ${flipped ? "md:order-2" : "md:order-1"}`}>
+      {/* Text column — isolate keeps the ghost numeral trapped behind */}
+      <div className={`relative isolate md:col-span-5 ${flipped ? "md:order-2" : "md:order-1"}`}>
+        <span
+          aria-hidden="true"
+          className="ghost-numeral pointer-events-none absolute -top-9 right-0 -z-10 hidden select-none font-display text-[clamp(5.5rem,7vw,7.5rem)] font-semibold leading-none md:block"
+        >
+          {pad(index + 1)}
+        </span>
+
         <div className="flex items-baseline gap-3 font-mono text-[11px] uppercase tracking-[0.18em]">
           <span className="text-accent">{pad(index + 1)}</span>
           {project.year && <span className="text-ink/40">{project.year}</span>}
@@ -144,7 +170,7 @@ function Plate({
           className="group mt-3 block text-left"
           aria-label={`Open ${project.title} case study`}
         >
-          <h3 className="font-display text-4xl font-semibold tracking-tight text-ink transition-colors duration-300 group-hover:text-accent md:text-5xl">
+          <h3 className="font-display text-4xl font-semibold tracking-tight text-ink transition-colors duration-300 group-hover:text-accent md:text-6xl">
             {project.title}
           </h3>
         </button>
@@ -204,12 +230,11 @@ function Plate({
   );
 }
 
-/* ─────────────────────────────────────────────────────────────
-   Case study overlay — takes over the full screen, curtain up.
-   Scroll-locked while open, Esc / X to close, focus returns to
-   the element that opened it. "Next" swaps the project inside
-   with a crossfade and rewinds the overlay's own scroll.
-   ───────────────────────────────────────────────────────────── */
+/* Case study overlay — full-screen takeover, curtain up. data-lenis-
+   prevent is what lets the wheel actually scroll in here: Lenis
+   hijacks wheel events at the window level, and without this flag
+   the overlay's scroller never sees them (scrollbar drag still
+   worked because that's native). */
 function CaseStudy({
   index,
   onClose,
@@ -220,7 +245,6 @@ function CaseStudy({
   onNext: () => void;
 }) {
   const project = projects[index];
-  const reduced = useReducedMotion();
   const scrollRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const restoreRef = useRef<HTMLElement | null>(null);
@@ -260,21 +284,30 @@ function CaseStudy({
       transition={{ duration: 0.5, ease: EASE }}
       className="fixed inset-0 z-[150] bg-paper"
     >
-      <div ref={scrollRef} className="h-full overflow-y-auto overscroll-contain">
-        {/* Bar — stays pinned, always shows the way out */}
+      <div
+        ref={scrollRef}
+        data-lenis-prevent
+        className="h-full overflow-y-auto overscroll-contain"
+      >
+        {/* Bar — pinned, always shows the way out */}
         <div className="sticky top-0 z-10 border-b border-hairline bg-paper/90 backdrop-blur-md">
-          <Container className="flex items-center justify-between py-4">
+          <Container className="flex items-center justify-between gap-4 py-4">
             <span className="truncate font-mono text-[11px] uppercase tracking-[0.18em] text-ink/50">
               {pad(index + 1)} — {project.title}
             </span>
-            <button
-              ref={closeRef}
-              onClick={onClose}
-              aria-label="Close case study"
-              className="flex h-9 w-9 shrink-0 items-center justify-center border border-hairline text-ink/70 transition-colors hover:border-accent/50 hover:text-accent active:scale-95"
-            >
-              <X size={16} strokeWidth={2.2} />
-            </button>
+            <div className="flex shrink-0 items-center gap-4">
+              <span className="hidden font-mono text-[10px] uppercase tracking-[0.18em] text-ink/35 md:block">
+                Esc to close
+              </span>
+              <button
+                ref={closeRef}
+                onClick={onClose}
+                aria-label="Close case study"
+                className="flex h-9 w-9 items-center justify-center border border-hairline text-ink/70 transition-colors hover:border-accent/50 hover:text-accent active:scale-95"
+              >
+                <X size={16} strokeWidth={2.2} />
+              </button>
+            </div>
           </Container>
         </div>
 
@@ -289,7 +322,7 @@ function CaseStudy({
             className="pb-24 pt-10 md:pt-16"
           >
             <Container>
-              <h3 className="font-display text-4xl font-semibold tracking-tight text-ink md:text-6xl">
+              <h3 className="font-display text-4xl font-semibold tracking-tight text-ink md:text-7xl">
                 {project.title}
               </h3>
 
@@ -319,7 +352,6 @@ function CaseStudy({
                 )}
               </div>
 
-              {/* Cover — image if it exists, typographic if not */}
               <div className="relative mt-10 aspect-[16/9] w-full overflow-hidden border border-hairline bg-raised">
                 {project.coverImage ? (
                   <img
@@ -373,7 +405,6 @@ function CaseStudy({
                 </div>
               )}
 
-              {/* Next — the walk continues without leaving the room */}
               <button
                 onClick={onNext}
                 className="group mt-20 flex w-full items-center justify-between gap-4 border-t border-hairline pt-7 text-left"
@@ -404,7 +435,6 @@ function Projects() {
   const reduced = useReducedMotion();
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
-  // Stable identities — the overlay's mount effect depends on these.
   const close = useCallback(() => setOpenIndex(null), []);
   const next = useCallback(
     () => setOpenIndex((i) => (i === null ? null : (i + 1) % projects.length)),
