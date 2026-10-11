@@ -8,12 +8,8 @@ import Projects from "./Sections/Projects";
 import Contact from "./Sections/Contact";
 import CustomCursor from "./components/Ui/CustomCursor";
 import IntroSignature from "./components/IntroSignature";
-// import { useLenis } from "lenis/react";
 
 function Portfolio() {
-
-//  useLenis()
-
   const [introDone, setIntroDone] = useState(false);
 
   useEffect(() => {
@@ -26,23 +22,25 @@ function Portfolio() {
   return (
     <>
       <IntroSignature onFinish={() => setIntroDone(true)} />
-      <div
-        className={
-          "transition-opacity duration-500 " +
-          (introDone ? "opacity-100" : "opacity-0 pointer-events-none")
-        }
-      >
-        <NavBar />
-        <main>
-          <CustomCursor/>
-          <Hero />
-          <Projects />
-          <Skills />
-          <About />
-          <Contact />
-        </main>
-        <Footer />
-      </div>
+
+      {/* Mounted only once the signature finishes — the entrance
+          choreography (nav settle, hero stagger, watermark fade) plays
+          for the visitor instead of animating unseen behind the
+          intro overlay, which is what was happening before. */}
+      {introDone && (
+        <>
+          <NavBar />
+          <main>
+            <CustomCursor />
+            <Hero />
+            <Projects />
+            <Skills />
+            <About />
+            <Contact />
+          </main>
+          <Footer />
+        </>
+      )}
     </>
   );
 }
