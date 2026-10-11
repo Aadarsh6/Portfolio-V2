@@ -1,172 +1,211 @@
-import { useEffect, useRef } from "react";
-import { useReducedMotion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import {
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "framer-motion";
+import { ArrowDown } from "lucide-react";
+import Container from "../components/Ui/Container";
+import BlueprintField from "../components/Ui/BlueprintField";
+import { projects } from "../Data/Project";
 
-/* Slow pigment washes — ultramarine with a breath of gilt, drifting
-   like ink in water. Cheap by design: radial gradients instead of
-   canvas blur, its own clock so pausing never makes pigment jump,
-   asleep whenever the hero is off-screen or the tab is hidden, and
-   a single still wash when reduced motion is requested. */
+const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-type Tint = "lapis" | "gilt";
+const NAME_1 = "Aadarsh".split("");
+const NAME_2 = "Mishra".split("");
 
-interface Pigment {
-  x: number; y: number;   // anchor, fraction of canvas
-  r: number;              // radius, fraction of min(w, h)
-  ax: number; ay: number; // drift amplitude
-  sx: number; sy: number; // drift speed
-  px: number; py: number; // phase
-  tint: Tint;
+function pad(n: number) {
+  return String(n).padStart(2, "0");
 }
 
-const PIGMENTS: Pigment[] = [
-  { x: 0.16, y: 0.30, r: 0.58, ax: 0.05, ay: 0.04, sx: 0.10, sy: 0.07, px: 0.0, py: 2.1, tint: "lapis" },
-  { x: 0.84, y: 0.20, r: 0.44, ax: 0.04, ay: 0.06, sx: 0.08, sy: 0.11, px: 1.3, py: 0.4, tint: "lapis" },
-  { x: 0.62, y: 0.88, r: 0.52, ax: 0.07, ay: 0.04, sx: 0.06, sy: 0.08, px: 3.7, py: 5.2, tint: "lapis" },
-  { x: 0.36, y: 0.74, r: 0.30, ax: 0.05, ay: 0.05, sx: 0.12, sy: 0.07, px: 5.1, py: 1.7, tint: "gilt" },
-  { x: 0.94, y: 0.66, r: 0.26, ax: 0.05, ay: 0.04, sx: 0.09, sy: 0.10, px: 2.6, py: 3.9, tint: "gilt" },
-];
-
-function hexToRgb(hex: string): [number, number, number] {
-  const h = hex.replace("#", "").trim();
-  const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
-  const n = parseInt(full, 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-
-function PigmentCanvas() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const reduced = useReducedMotion();
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    let raf = 0;
-    let inView = true;
-    let w = 0;
-    let h = 0;
-    let clock = 0;
-    let last = 0;
-
-    let colors: Record<Tint, [number, number, number]> = {
-      lapis: hexToRgb("#2244A8"),
-      gilt: hexToRgb("#A8842C"),
-    };
-    let strengths: Record<Tint, number> = { lapis: 0.09, gilt: 0.05 };
-
-    const draw = (t: number) => {
-      ctx.clearRect(0, 0, w, h);
-      for (const p of PIGMENTS) {
-        const x = (p.x + Math.sin(t * p.sx + p.px) * p.ax) * w;
-        const y = (p.y + Math.cos(t * p.sy + p.py) * p.ay) * h;
-        const r = p.r * Math.min(w, h);
-        const [cr, cg, cb] = colors[p.tint];
-        const a = strengths[p.tint];
-        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, `rgba(${cr},${cg},${cb},${a})`);
-        g.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
-        ctx.fillStyle = g;
-        ctx.fillRect(x - r, y - r, r * 2, r * 2);
-      }
-    };
-
-    /* Pigment follows the room — re-read on every theme flip. The
-       eclipse covers the screen during the swap, so it's invisible. */
-    const readRoom = () => {
-      const s = getComputedStyle(document.documentElement);
-      colors = {
-        lapis: hexToRgb(s.getPropertyValue("--lapis").trim() || "#2244A8"),
-        gilt: hexToRgb(s.getPropertyValue("--gilt").trim() || "#A8842C"),
-      };
-      strengths = document.documentElement.classList.contains("dark")
-        ? { lapis: 0.14, gilt: 0.06 }
-        : { lapis: 0.09, gilt: 0.05 };
-      if (reduced) draw(0);
-    };
-    readRoom();
-
-    const mo = new MutationObserver(readRoom);
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const rect = canvas.getBoundingClientRect();
-      w = rect.width;
-      h = rect.height;
-      canvas.width = Math.max(1, Math.round(w * dpr));
-      canvas.height = Math.max(1, Math.round(h * dpr));
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (reduced) draw(0);
-    };
-    resize();
-    const ro = new ResizeObserver(resize);
-    ro.observe(canvas);
-
-    if (reduced) {
-      return () => {
-        ro.disconnect();
-        mo.disconnect();
-      };
-    }
-
-    const tick = (now: number) => {
-      if (last) clock += (now - last) / 1000;
-      last = now;
-      draw(clock);
-      raf = requestAnimationFrame(tick);
-    };
-    const start = () => {
-      if (!raf) {
-        last = 0; // fresh stamp — no time jump after a pause
-        raf = requestAnimationFrame(tick);
-      }
-    };
-    const stop = () => {
-      if (raf) {
-        cancelAnimationFrame(raf);
-        raf = 0;
-      }
-    };
-
-    const io = new IntersectionObserver(([entry]) => {
-      inView = entry.isIntersecting;
-      if (inView && !document.hidden) {
-        start();
-      } else {
-        stop();
-      }
-    });
-    io.observe(canvas);
-
-    const onVisibility = () => {
-      if (document.hidden) {
-        stop();
-      } else if (inView) {
-        start();
-      }
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-
-    start();
-
-    return () => {
-      stop();
-      ro.disconnect();
-      mo.disconnect();
-      io.disconnect();
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, [reduced]);
-
+/* One letter of the monument. Outer span does the mount rise
+   (framer owns its transform); inner span does hover lift + color
+   (CSS owns its transform) — nested so they never fight. */
+function Letter({
+  char,
+  delay,
+  reduced,
+  hoverClass,
+}: {
+  char: string;
+  delay: number;
+  reduced: boolean;
+  hoverClass: string;
+}) {
   return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 -z-10 h-full w-full"
-    />
+    <motion.span
+      initial={reduced ? undefined : { y: "115%" }}
+      animate={reduced ? undefined : { y: "0%" }}
+      transition={{ duration: 0.75, delay, ease: EASE }}
+      className="inline-block"
+    >
+      <span
+        className={`inline-block transition-all duration-200 ease-out ${hoverClass}`}
+      >
+        {char}
+      </span>
+    </motion.span>
   );
 }
 
-export default PigmentCanvas;
+function Hero() {
+  const reduced = useReducedMotion();
+  const sectionRef = useRef<HTMLElement>(null);
+  const [time, setTime] = useState("--:--:--");
+
+  // Live Delhi clock — real data, alive every second.
+  useEffect(() => {
+    const fmt = new Intl.DateTimeFormat("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+      timeZone: "Asia/Kolkata",
+    });
+    const tick = () => setTime(fmt.format(new Date()));
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start start", "end start"],
+  });
+  const nameDrift = useTransform(scrollYProgress, [0, 1], [0, -60]);
+
+  return (
+    <section
+      id="hero"
+      ref={sectionRef}
+      className="relative isolate flex min-h-dvh flex-col overflow-hidden"
+    >
+      <BlueprintField />
+
+      <Container className="relative z-10 flex flex-1 flex-col pb-8 pt-28 md:pt-32">
+        {/* Meta line — plain, informative, one side real and ticking */}
+        <motion.div
+          initial={reduced ? undefined : { opacity: 0 }}
+          animate={reduced ? undefined : { opacity: 1 }}
+          transition={{ duration: 0.5, delay: 0.1 }}
+          className="flex items-baseline justify-between gap-4 font-mono text-[11px] uppercase tracking-[0.14em] text-ink/45"
+        >
+          <span>Full-stack developer</span>
+          <span className="tabular-nums">
+            Delhi, IN — {time} IST
+          </span>
+        </motion.div>
+
+        <div className="flex-1" />
+
+        {/* The name — poster scale, MISHRA in oxblood, letters reactive */}
+        <motion.h1
+          aria-label="Aadarsh Mishra"
+          style={reduced ? undefined : { y: nameDrift }}
+          className="font-display font-semibold uppercase"
+        >
+          <span aria-hidden="true" className="block overflow-hidden">
+            <span className="block text-[clamp(3.1rem,13vw,10.5rem)] leading-[0.94] tracking-[-0.02em] text-ink">
+              {NAME_1.map((c, i) => (
+                <Letter
+                  key={i}
+                  char={c}
+                  delay={0.15 + i * 0.035}
+                  reduced={!!reduced}
+                  hoverClass="hover:-translate-y-[0.06em] hover:text-accent"
+                />
+              ))}
+            </span>
+          </span>
+          <span
+            aria-hidden="true"
+            className="mt-[0.4vw] block overflow-hidden ml-[6vw] md:ml-[11vw]"
+          >
+            <span className="block text-[clamp(3.1rem,13vw,10.5rem)] leading-[0.94] tracking-[-0.02em] text-accent">
+              {NAME_2.map((c, i) => (
+                <Letter
+                  key={i}
+                  char={c}
+                  delay={0.4 + i * 0.035}
+                  reduced={!!reduced}
+                  hoverClass="hover:-translate-y-[0.06em] hover:text-ink"
+                />
+              ))}
+            </span>
+          </span>
+        </motion.h1>
+
+        <motion.p
+          initial={reduced ? undefined : { opacity: 0, y: 14 }}
+          animate={reduced ? undefined : { opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.75, ease: EASE }}
+          className="mt-7 max-w-md text-[15px] leading-relaxed text-ink/70 md:text-base"
+        >
+          I take products from idea to deployment — interface, API,
+          database, and everything after. Five of them are on this page.
+        </motion.p>
+
+        <motion.div
+          initial={reduced ? undefined : { opacity: 0, y: 12 }}
+          animate={reduced ? undefined : { opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.9, ease: EASE }}
+          className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-3"
+        >
+          <a
+            href="#projects"
+            className="group inline-flex items-center gap-2 text-[15px] font-medium text-ink"
+          >
+            See the work
+            <ArrowDown
+              size={15}
+              aria-hidden="true"
+              className="text-accent transition-transform duration-300 group-hover:translate-y-0.5"
+            />
+          </a>
+          <a
+            href="mailto:aadarshakmishra16@gmail.com"
+            className="font-mono text-[13px] text-ink/55 transition-colors hover:text-accent"
+          >
+            aadarshakmishra16@gmail.com
+          </a>
+        </motion.div>
+      </Container>
+
+      {/* Works strip — the evidence, along the bottom edge */}
+      <motion.div
+        initial={reduced ? undefined : { opacity: 0 }}
+        animate={reduced ? undefined : { opacity: 1 }}
+        transition={{ duration: 0.6, delay: 1.05 }}
+        className="relative z-10 border-t border-hairline"
+      >
+        <Container className="flex flex-wrap items-center gap-x-6 gap-y-2 py-4 font-mono text-[11px] uppercase tracking-[0.08em]">
+          {projects.map((p, i) => (
+            <a key={p.id} href="#projects" className="group">
+              <span className="text-ink/35 transition-colors group-hover:text-accent">
+                {pad(i + 1)}
+              </span>{" "}
+              <span className="text-ink/70 transition-colors group-hover:text-ink">
+                {p.title}
+              </span>
+            </a>
+          ))}
+          <span className="ml-auto hidden items-center gap-2.5 md:flex">
+            <span className="text-ink/40">Scroll</span>
+            <span className="relative h-8 w-px overflow-hidden bg-hairline">
+              {!reduced && (
+                <motion.span
+                  className="absolute left-0 top-0 h-3 w-px bg-accent"
+                  animate={{ y: [-12, 32] }}
+                  transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+                />
+              )}
+            </span>
+          </span>
+        </Container>
+      </motion.div>
+    </section>
+  );
+}
+
+export default Hero;

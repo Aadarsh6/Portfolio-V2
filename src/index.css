@@ -16,59 +16,56 @@
 :root {
   color-scheme: light;
 
-  --paper: #f4f1e8;        /* ivory walls              */
-  --raised: #fbf9f1;       /* mounted cards / plates   */
-  --ink: #1d1b16;          /* warm near-black          */
-  --lapis: #2244a8;        /* ultramarine — text/lines */
-  --lapis-fill: #2244a8;   /* button fill, white label */
-  --gilt: #a8842c;         /* old gold — rules, numerals */
+  --paper: #f3f0ea;       /* warm bone                */
+  --raised: #faf8f3;
+  --ink: #1c1917;         /* warm near-black          */
+  --accent: #7a2230;      /* oxblood                  */
+  --accent-fill: #7a2230; /* bone label sits on this  */
 
-  --hairline: color-mix(in srgb, var(--ink) 14%, transparent);
-  --grain: 0.034;
+  --hairline: color-mix(in srgb, var(--ink) 13%, transparent);
+  --grain: 0.03;
+  --intro-glow: color-mix(in srgb, var(--accent) 8%, transparent);
 
-  /* Bridges for files not yet rewritten — they read these raw. */
-  --color-secondary: var(--lapis);
-  --accent: var(--lapis);
-  --intro-glow: color-mix(in srgb, var(--lapis) 9%, transparent);
+  /* Legacy aliases — older files keep compiling, new code uses --accent */
+  --lapis: var(--accent);
+  --gilt: var(--accent);
+  --color-secondary: var(--accent);
 }
 
 .dark {
   color-scheme: dark;
 
-  --paper: #0a0d18;        /* varnished night            */
-  --raised: #101528;
-  --ink: #ece7d9;          /* bone                       */
-  --lapis: #7d92f0;        /* lit lapis, reads on black  */
-  --lapis-fill: #2a4ec0;   /* button fill, white label   */
-  --gilt: #d6b36a;         /* gilt under lamplight       */
+  --paper: #161211;       /* warm lacquer — not blue-black */
+  --raised: #1e1a18;
+  --ink: #ece5da;         /* bone                           */
+  --accent: #e5484d;      /* claret — reads on lacquer      */
+  --accent-fill: #9e2b3c; /* deep wine fill, bone label     */
 
   --hairline: color-mix(in srgb, var(--ink) 14%, transparent);
   --grain: 0.022;
-
-  --intro-glow: color-mix(in srgb, var(--lapis) 18%, transparent);
+  --intro-glow: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
 @theme inline {
-  --font-display: "Fraunces", Georgia, serif;
+  --font-display: "Clash Display", "Satoshi", sans-serif;
   --font-body: "Satoshi", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --font-deva: "Rozha One", "Noto Serif Devanagari", serif;
 
   --color-paper: var(--paper);
   --color-raised: var(--raised);
   --color-ink: var(--ink);
-  --color-lapis: var(--lapis);
-  --color-lapis-fill: var(--lapis-fill);
-  --color-gilt: var(--gilt);
+  --color-accent: var(--accent);
+  --color-accent-fill: var(--accent-fill);
   --color-hairline: var(--hairline);
 
-  /* Legacy aliases — untouched files keep compiling while we migrate. */
+  /* Legacy utility names → all point at the single accent */
+  --color-lapis: var(--accent);
+  --color-gilt: var(--accent);
+  --color-secondary: var(--accent);
   --color-bg-light: var(--paper);
   --color-bg-dark: var(--paper);
   --color-text-light: var(--ink);
   --color-text-dark: var(--ink);
-  --color-accent: var(--lapis);
-  --color-secondary: var(--lapis);
 }
 
 html {

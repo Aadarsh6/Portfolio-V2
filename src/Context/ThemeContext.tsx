@@ -21,7 +21,7 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 /** Keep in sync with --paper in index.css. */
-const PAPER: Record<Theme, string> = { light: "#F4F1E8", dark: "#0A0D18" };
+const PAPER: Record<Theme, string> = { light: "#F3F0EA", dark: "#161211" };
 const EASE: [number, number, number, number] = [0.83, 0, 0.17, 1];
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
