@@ -1,13 +1,4 @@
-/* Ghost numerals — outlined plate indexes behind the Work titles */
-.ghost-numeral {
-  color: transparent;
-  -webkit-text-stroke: 1.5px color-mix(in srgb, var(--ink) 14%, transparent);
-}
-@supports not (-webkit-text-stroke: 1px black) {
-  .ghost-numeral {
-    color: color-mix(in srgb, var(--ink) 8%, transparent);
-  }
-}import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AnimatePresence,
   motion,
