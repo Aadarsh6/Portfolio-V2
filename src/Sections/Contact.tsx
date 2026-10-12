@@ -4,6 +4,7 @@ import SocialLink from "../components/SocialLink";
 import CopyableEmail from "../components/CopyableEmail";
 import BlueprintField from "../components/Ui/BlueprintField";
 import Container from "../components/Ui/Container";
+import { FileText } from "lucide-react";
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -93,6 +94,24 @@ function Contact() {
               <SocialLink key={social.label} social={social} />
             ))}
         </motion.div>
+
+        <motion.div
+  initial={{ opacity: 0 }}
+  whileInView={{ opacity: 1 }}
+  viewport={{ once: true }}
+  transition={{ duration: 0.5, delay: 0.38 }}
+  className="mt-7"
+>
+  <a
+    href="/Aadarsh_Mishra_Resume.pdf"
+    target="_blank"
+    rel="noopener noreferrer"
+    className="inline-flex items-center gap-2 border border-hairline px-3 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-ink/60 transition-colors duration-300 hover:border-accent/50 hover:text-accent"
+  >
+    <FileText size={13} aria-hidden="true" />
+    Résumé — PDF
+  </a>
+</motion.div>
 
         <motion.p
           initial={{ opacity: 0 }}
