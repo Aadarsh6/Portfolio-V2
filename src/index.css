@@ -25,7 +25,7 @@
   /* Light room needs stronger structure — these were dark-first */
   --hairline: color-mix(in srgb, var(--ink) 20%, transparent);
   --ghost-ink: color-mix(in srgb, var(--ink) 23%, transparent);
-  --grain: 0.026;
+  --grain: 0.05;
   --intro-glow: color-mix(in srgb, var(--accent) 8%, transparent);
 
   --lapis: var(--accent);
@@ -44,7 +44,7 @@
 
   --hairline: color-mix(in srgb, var(--ink) 14%, transparent);
   --ghost-ink: color-mix(in srgb, var(--ink) 15%, transparent);
-  --grain: 0.022;
+  --grain: 0.045;
   --intro-glow: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 

@@ -25,6 +25,7 @@ const BOOT_LINES = [
 
 const HELP: [string, string][] = [
   ["work [n]", "list the works · open case study n (1–5)"],
+  ["resume", "Opens the resume"],
   ["about · stack · contact · top", "glide to a section"],
   ["email", "copy my email to your clipboard"],
   ["github · x · linkedin", "open profiles"],
