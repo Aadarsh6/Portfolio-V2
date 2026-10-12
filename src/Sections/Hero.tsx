@@ -19,19 +19,17 @@ function pad(n: number) {
   return String(n).padStart(2, "0");
 }
 
-/* One letter of the monument. Outer span does the mount rise
-   (framer owns its transform); inner span does hover lift + color
-   (CSS owns its transform) — nested so they never fight. */
+/* Mount rise on the outer span; the SLOT keeps stable geometry for
+   repulsion math; the LETTER is what moves — JS writes its transform,
+   the CSS transition makes it elastic. */
 function Letter({
   char,
   delay,
   reduced,
-  hoverClass,
 }: {
   char: string;
   delay: number;
   reduced: boolean;
-  hoverClass: string;
 }) {
   return (
     <motion.span
@@ -40,10 +38,13 @@ function Letter({
       transition={{ duration: 0.75, delay, ease: EASE }}
       className="inline-block"
     >
-      <span
-        className={`inline-block transition-all duration-200 ease-out ${hoverClass}`}
-      >
-        {char}
+      <span data-slot className="inline-block">
+        <span
+          data-letter
+          className="inline-block will-change-transform transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        >
+          {char}
+        </span>
       </span>
     </motion.span>
   );
@@ -53,8 +54,15 @@ function Hero() {
   const reduced = useReducedMotion();
   const sectionRef = useRef<HTMLElement>(null);
   const [time, setTime] = useState("--:--:--");
+  const [settled, setSettled] = useState(false);
 
-  // Live Delhi clock — real data, alive every second.
+  const [finePointer] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(hover: hover) and (pointer: fine)").matches,
+  );
+
+  // Live Delhi clock.
   useEffect(() => {
     const fmt = new Intl.DateTimeFormat("en-GB", {
       hour: "2-digit",
@@ -68,6 +76,76 @@ function Hero() {
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
   }, []);
+
+  // Unclip the name after entrance so repelled letters can roam.
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(true), 1500);
+    return () => clearTimeout(t);
+  }, []);
+
+  // Magnetic repulsion — letters flee the cursor, spring back on leave.
+  useEffect(() => {
+    if (reduced || !finePointer) return;
+    const section = sectionRef.current;
+    if (!section) return;
+
+    const slots = Array.from(
+      section.querySelectorAll<HTMLElement>("[data-slot]"),
+    );
+    const letters = Array.from(
+      section.querySelectorAll<HTMLElement>("[data-letter]"),
+    );
+    if (slots.length === 0) return;
+
+    const RADIUS = 130;
+    const FORCE = 30;
+
+    let raf = 0;
+    let mx = -9999;
+    let my = -9999;
+
+    const paint = () => {
+      raf = 0;
+      slots.forEach((slot, i) => {
+        const el = letters[i];
+        if (!el) return;
+        // Slot rect is unaffected by the letter's own transform —
+        // the flee vector is always computed from true resting position.
+        const r = slot.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        const dx = cx - mx;
+        const dy = cy - my;
+        const dist = Math.hypot(dx, dy);
+        if (dist < RADIUS && dist > 0.01) {
+          const f = (1 - dist / RADIUS) * FORCE;
+          el.style.transform = `translate(${(dx / dist) * f}px, ${(dy / dist) * f}px)`;
+        } else {
+          el.style.transform = "";
+        }
+      });
+    };
+
+    const move = (e: PointerEvent) => {
+      mx = e.clientX;
+      my = e.clientY;
+      if (!raf) raf = requestAnimationFrame(paint);
+    };
+
+    const leave = () => {
+      mx = -9999;
+      my = -9999;
+      letters.forEach((el) => (el.style.transform = ""));
+    };
+
+    section.addEventListener("pointermove", move);
+    section.addEventListener("pointerleave", leave);
+    return () => {
+      section.removeEventListener("pointermove", move);
+      section.removeEventListener("pointerleave", leave);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [reduced, finePointer]);
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -84,7 +162,6 @@ function Hero() {
       <BlueprintField />
 
       <Container className="relative z-10 flex flex-1 flex-col pb-8 pt-28 md:pt-32">
-        {/* Meta line — plain, informative, one side real and ticking */}
         <motion.div
           initial={reduced ? undefined : { opacity: 0 }}
           animate={reduced ? undefined : { opacity: 1 }}
@@ -92,45 +169,35 @@ function Hero() {
           className="flex items-baseline justify-between gap-4 font-mono text-[11px] uppercase tracking-[0.14em] text-ink/45"
         >
           <span>Full-stack developer</span>
-          <span className="tabular-nums">
-            Delhi, IN — {time} IST
-          </span>
+          <span className="tabular-nums">Delhi, IN — {time} IST</span>
         </motion.div>
 
         <div className="flex-1" />
 
-        {/* The name — poster scale, MISHRA in oxblood, letters reactive */}
         <motion.h1
           aria-label="Aadarsh Mishra"
           style={reduced ? undefined : { y: nameDrift }}
           className="font-display font-semibold uppercase"
         >
-          <span aria-hidden="true" className="block overflow-hidden">
+          <span
+            aria-hidden="true"
+            className={`block ${settled ? "overflow-visible" : "overflow-hidden"}`}
+          >
             <span className="block text-[clamp(3.1rem,13vw,10.5rem)] leading-[0.94] tracking-[-0.02em] text-ink">
               {NAME_1.map((c, i) => (
-                <Letter
-                  key={i}
-                  char={c}
-                  delay={0.15 + i * 0.035}
-                  reduced={!!reduced}
-                  hoverClass="hover:-translate-y-[0.06em] hover:text-accent"
-                />
+                <Letter key={i} char={c} delay={0.15 + i * 0.035} reduced={!!reduced} />
               ))}
             </span>
           </span>
           <span
             aria-hidden="true"
-            className="mt-[0.4vw] block overflow-hidden ml-[6vw] md:ml-[11vw]"
+            className={`mt-[0.4vw] ml-[6vw] block md:ml-[11vw] ${
+              settled ? "overflow-visible" : "overflow-hidden"
+            }`}
           >
             <span className="block text-[clamp(3.1rem,13vw,10.5rem)] leading-[0.94] tracking-[-0.02em] text-accent">
               {NAME_2.map((c, i) => (
-                <Letter
-                  key={i}
-                  char={c}
-                  delay={0.4 + i * 0.035}
-                  reduced={!!reduced}
-                  hoverClass="hover:-translate-y-[0.06em] hover:text-ink"
-                />
+                <Letter key={i} char={c} delay={0.4 + i * 0.035} reduced={!!reduced} />
               ))}
             </span>
           </span>
@@ -152,10 +219,7 @@ function Hero() {
           transition={{ duration: 0.6, delay: 0.9, ease: EASE }}
           className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-3"
         >
-          <a
-            href="#projects"
-            className="group inline-flex items-center gap-2 text-[15px] font-medium text-ink"
-          >
+          <a href="#projects" className="group inline-flex items-center gap-2 text-[15px] font-medium text-ink">
             See the work
             <ArrowDown
               size={15}
@@ -172,7 +236,6 @@ function Hero() {
         </motion.div>
       </Container>
 
-      {/* Works strip — the evidence, along the bottom edge */}
       <motion.div
         initial={reduced ? undefined : { opacity: 0 }}
         animate={reduced ? undefined : { opacity: 1 }}
