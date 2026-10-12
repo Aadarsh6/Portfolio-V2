@@ -9,6 +9,7 @@ import Contact from "./Sections/Contact";
 import CustomCursor from "./components/Ui/CustomCursor";
 import Telemetry from "./components/Ui/Telemetry";
 import IntroSignature from "./components/IntroSignature";
+import Terminal from "./components/Ui/Terminal";
 
 function Portfolio() {
   const [introDone, setIntroDone] = useState(false);
@@ -30,6 +31,7 @@ function Portfolio() {
           <main>
             <CustomCursor />
             <Telemetry />
+            <Terminal />
             <Hero />
             <Projects />
             <Skills />
