@@ -239,7 +239,7 @@ function Hero() {
   rel="noopener noreferrer"
   className="font-mono text-[13px] text-ink/55 transition-colors hover:text-accent"
 >
-  Résumé ↗
+  Resume ↗
 </a>
         </motion.div>
       </Container>
