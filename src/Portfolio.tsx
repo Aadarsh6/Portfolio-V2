@@ -7,6 +7,7 @@ import Skills from "./Sections/Skills";
 import Projects from "./Sections/Projects";
 import Contact from "./Sections/Contact";
 import CustomCursor from "./components/Ui/CustomCursor";
+import Telemetry from "./components/Ui/Telemetry";
 import IntroSignature from "./components/IntroSignature";
 
 function Portfolio() {
@@ -23,15 +24,12 @@ function Portfolio() {
     <>
       <IntroSignature onFinish={() => setIntroDone(true)} />
 
-      {/* Mounted only once the signature finishes — the entrance
-          choreography (nav settle, hero stagger, watermark fade) plays
-          for the visitor instead of animating unseen behind the
-          intro overlay, which is what was happening before. */}
       {introDone && (
         <>
           <NavBar />
           <main>
             <CustomCursor />
+            <Telemetry />
             <Hero />
             <Projects />
             <Skills />
