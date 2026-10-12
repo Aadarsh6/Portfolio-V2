@@ -48,7 +48,7 @@ export const projects: Project[] = [
       "OAuth 2.0 authentication and social publishing; migrated backend functionality from Appwrite to Express and PostgreSQL.",
     ],
     tech: ["React", "TypeScript", "Express", "PostgreSQL", "Prisma", "Gemini"],
-    coverImage: "/projects/project1-1.png",
+    coverImage: "/projects/xcraft.png",
     link: "https://xcraft.aadarshm.me/",
     github: "https://github.com/Aadarsh6/X-PostGenerator",
   },
@@ -66,7 +66,7 @@ export const projects: Project[] = [
       "Web-to-extension session synchronisation keeps focus state consistent across both surfaces.",
     ],
     tech: ["React", "JavaScript", "Chrome Extension APIs", "Vite", "Tailwind"],
-    coverImage: "/projects/project2-2.png",
+    coverImage: "/projects/focuszen.png",
     link: "https://focuszen.aadarshm.me/",
     github: "https://github.com/Aadarsh6/FocusZen-WEB",
   },
@@ -84,7 +84,7 @@ export const projects: Project[] = [
       "Reproduced and fixed a webhook concurrency race using conditional atomic updates; implemented idempotent processing and fail-safe handling of malformed AI output.",
     ],
     tech: ["TypeScript", "Node.js", "Express", "PostgreSQL", "Prisma", "Groq", "Razorpay"],
-    coverImage: "/projects/revive-ai.png", // ← TODO (see cover notes)
+    coverImage: "/projects/revive.png", // ← TODO (see cover notes)
     // link: "", // ← TODO if it's deployed
     github: "https://github.com/Aadarsh6/Revenue-Recover-Razorpay-AI",
   },
