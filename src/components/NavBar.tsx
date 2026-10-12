@@ -270,17 +270,18 @@ function NavBar() {
               })}
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-4 ">
               {/* Terminal — visible on purpose: a USP nobody finds is wasted */}
               <button
                 onClick={toggleTerminal}
-                aria-label="Open terminal — backtick or Command K"
-                title="Terminal — ` or ⌘K"
-                className="flex h-9 items-center gap-1.5 rounded-full border border-hairline px-2.5 text-ink/60 transition-colors duration-300 hover:border-accent/50 hover:text-accent active:scale-95 md:px-3"
+                aria-label="Open terminal — backtick or Control K"
+                title="Terminal — ` or Ctrl+K"
+                className="group flex h-9 items-center gap-2 rounded-full border border-hairline px-3 text-ink/60 transition-colors duration-300 hover:border-accent/50 hover:text-accent active:scale-95"
               >
-                <Terminal size={15} strokeWidth={2.2} />
-                <span className="hidden font-mono text-[10px] uppercase tracking-[0.14em] lg:inline">
-                  ⌘K
+                <Terminal size={15} strokeWidth={2.2} aria-hidden="true" />
+                <span className="hidden font-mono text-[10px] uppercase tracking-[0.1em] md:inline">
+                  Press <span className="text-accent">`</span> or{" "}
+                  <span className="text-accent">Ctrl+K</span>
                 </span>
               </button>
 
