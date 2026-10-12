@@ -2,28 +2,53 @@ import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { SIGNATURE_PATH_D, SIGNATURE_VIEWBOX } from "../Data/SignaturePath";
 import { useTheme } from "../Context/ThemeContext";
-// import { useTheme } from "@/Context/ThemeContext";
 
-const REVEAL_DURATION = 1.3;
 const FILL_DELAY_RATIO = 0.88;
-const HOLD_DURATION = 450;
-const FADE_DURATION = 0.7;
 const SKIP_EXIT_DURATION = 0.35;
 const SKIP_HINT_DELAY = 0.8;
+
+/* First visit each session gets the full reveal; everything after
+   (refresh, back-navigation) gets a quicker pass. */
+const SESSION_KEY = "intro-seen";
+const TIMINGS = {
+  first: { reveal: 1.3, hold: 450, fade: 0.7 },
+  repeat: { reveal: 0.65, hold: 160, fade: 0.45 },
+};
+
+const INK_EASE: [number, number, number, number] = [0.22, 0.68, 0.32, 0.98];
+const WIPE_EASE: [number, number, number, number] = [0.76, 0, 0.24, 1];
 
 interface IntroSignatureProps {
   onFinish?: () => void;
 }
 
-const INK_EASE: [number, number, number, number] = [0.22, 0.68, 0.32, 0.98];
-const WIPE_EASE: [number, number, number, number] = [0.76, 0, 0.24, 1];
-
 function IntroSignature({ onFinish }: IntroSignatureProps) {
-  const [visible, setVisible] = useState(true);
-  const [skipped, setSkipped] = useState(false);
   const prefersReducedMotion = useReducedMotion();
   const { theme } = useTheme();
   const isDark = theme === "dark";
+
+  // Lazy init — read synchronously so first paint already knows the pace.
+  const [fast] = useState(() => {
+    try {
+      return sessionStorage.getItem(SESSION_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(SESSION_KEY, "1");
+    } catch {
+      /* private mode — the full reveal plays every time, no harm */
+    }
+  }, []);
+
+  const { reveal: REVEAL_DURATION, hold: HOLD_DURATION, fade: FADE_DURATION } =
+    fast ? TIMINGS.repeat : TIMINGS.first;
+
+  const [visible, setVisible] = useState(true);
+  const [skipped, setSkipped] = useState(false);
   const holdTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
@@ -32,7 +57,7 @@ function IntroSignature({ onFinish }: IntroSignatureProps) {
       : REVEAL_DURATION * 1000 + HOLD_DURATION;
     holdTimerRef.current = setTimeout(() => setVisible(false), totalDelay);
     return () => clearTimeout(holdTimerRef.current);
-  }, [prefersReducedMotion]);
+  }, [prefersReducedMotion, REVEAL_DURATION, HOLD_DURATION]);
 
   useEffect(() => {
     if (!visible) return;
@@ -62,7 +87,7 @@ function IntroSignature({ onFinish }: IntroSignatureProps) {
           initial={{ clipPath: "inset(0% 0% 0% 0%)" }}
           exit={{ clipPath: "inset(0% 0% 0% 100%)" }}
           transition={{ duration: exitDuration, ease: WIPE_EASE }}
-          className="fixed inset-0 z-[100] flex cursor-pointer items-center justify-center overflow-hidden bg-bg-light dark:bg-bg-dark"
+          className="fixed inset-0 z-[100] flex cursor-pointer items-center justify-center overflow-hidden bg-paper"
           aria-hidden="true"
         >
           <div
@@ -89,7 +114,7 @@ function IntroSignature({ onFinish }: IntroSignatureProps) {
           >
             <svg
               viewBox={SIGNATURE_VIEWBOX}
-              className="h-auto w-full overflow-visible text-secondary"
+              className="h-auto w-full overflow-visible text-accent"
               xmlns="http://www.w3.org/2000/svg"
             >
               <defs>
@@ -98,9 +123,7 @@ function IntroSignature({ onFinish }: IntroSignatureProps) {
                   <stop offset="100%" stopColor="currentColor" stopOpacity="1" />
                 </linearGradient>
 
-                {/* Only rendered/used in dark mode — glows don't read well
-                    against a light background, so we skip it entirely
-                    there rather than showing a weak, pointless blur. */}
+                {/* Dark room only — the ink catches the lamplight. */}
                 {isDark && (
                   <filter id="signature-glow" x="-30%" y="-30%" width="160%" height="160%">
                     <feGaussianBlur stdDeviation="5" result="blur" />
@@ -171,7 +194,7 @@ function IntroSignature({ onFinish }: IntroSignatureProps) {
             )}
 
             <motion.div
-              className="mt-3 h-px w-3/5 origin-center bg-secondary/25"
+              className="mt-3 h-px w-3/5 origin-center bg-accent/30"
               initial={prefersReducedMotion ? { scaleX: 1, opacity: 1 } : { scaleX: 0, opacity: 0 }}
               animate={{ scaleX: 1, opacity: 1 }}
               transition={
@@ -181,7 +204,7 @@ function IntroSignature({ onFinish }: IntroSignatureProps) {
               }
             />
             <motion.p
-              className="mt-2 text-center text-[10px] font-body uppercase tracking-[0.3em] text-text-light/40 dark:text-text-dark/40"
+              className="mt-2 text-center text-[10px] uppercase tracking-[0.3em] text-ink/40"
               initial={prefersReducedMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               transition={
@@ -190,13 +213,13 @@ function IntroSignature({ onFinish }: IntroSignatureProps) {
                   : { duration: 0.5, delay: REVEAL_DURATION * FILL_DELAY_RATIO + 0.3 }
               }
             >
-              Aadarsh
+              Aadarsh Mishra
             </motion.p>
           </motion.div>
 
           {!prefersReducedMotion && (
             <motion.span
-              className="absolute bottom-6 right-6 text-[10px] uppercase tracking-[0.25em] text-text-light/30 dark:text-text-dark/30"
+              className="absolute bottom-6 right-6 text-[10px] uppercase tracking-[0.25em] text-ink/30"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.4, delay: SKIP_HINT_DELAY }}
