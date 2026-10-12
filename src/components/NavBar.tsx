@@ -1,12 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, Sun, Moon } from "lucide-react";
+import { Menu, X, Sun, Moon, Terminal } from "lucide-react";
 import { useTheme } from "../Context/ThemeContext";
 import { cn } from "../lib/utils";
 import Container from "./Ui/Container";
 
 // Nav mirrors the page's walking order:
-// Hero → Exhibition (Work) → Catalogue (Stack) → Note (About) → Commissions (Contact)
+// Hero → Work → Stack → About → Contact
 const NAV_LINKS = [
   { label: "Work", href: "#projects" },
   { label: "Stack", href: "#skills" },
@@ -49,6 +49,9 @@ function NavBar() {
   const headerRef = useRef<HTMLElement>(null);
 
   useClickOutside(headerRef, () => setMenuOpen(false));
+
+  const toggleTerminal = () =>
+    window.dispatchEvent(new CustomEvent("portfolio:terminal"));
 
   useEffect(() => {
     const handleScroll = () => {
@@ -145,15 +148,9 @@ function NavBar() {
             animate={{ clipPath: "inset(0 0 0% 0)" }}
             exit={{ clipPath: "inset(0 0 100% 0)" }}
             transition={{ duration: 0.45, ease: EASE }}
-className="fixed inset-0 z-0 overflow-y-auto overscroll-contain bg-paper/95 backdrop-blur-xl md:hidden"
-data-lenis-prevent          >
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute -right-8 top-1/2 -translate-y-1/2 select-none font-deva text-[44vw] leading-none text-ink/5"
-            >
-              आ
-            </span>
-
+            className="fixed inset-0 z-0 overflow-y-auto overscroll-contain bg-paper/95 backdrop-blur-xl md:hidden"
+            data-lenis-prevent
+          >
             <Container className="relative flex h-full flex-col justify-center pb-10 pt-20">
               <nav aria-label="Mobile" className="flex flex-col">
                 {NAV_LINKS.map((link, i) => (
@@ -171,7 +168,7 @@ data-lenis-prevent          >
                     <span
                       className={cn(
                         "font-mono text-xs",
-                        activeHref === link.href ? "text-lapis" : "text-gilt"
+                        activeHref === link.href ? "text-accent" : "text-ink/35"
                       )}
                     >
                       {pad(i + 1)}
@@ -193,7 +190,7 @@ data-lenis-prevent          >
                 <span>Delhi, IN</span>
                 <a
                   href="mailto:aadarshakmishra16@gmail.com"
-                  className="normal-case tracking-normal transition-colors hover:text-lapis"
+                  className="normal-case tracking-normal transition-colors hover:text-accent"
                 >
                   aadarshakmishra16@gmail.com
                 </a>
@@ -206,15 +203,15 @@ data-lenis-prevent          >
       <nav aria-label="Primary" className="relative z-10">
         <Container>
           <div className="flex items-center justify-between py-4">
-            {/* The आ mark — Rozha One framed by viewfinder ticks */}
+            {/* The AM mark — mono, framed by viewfinder ticks */}
             <a href="#hero" aria-label="Aadarsh Mishra — back to top" className="group flex items-center gap-3">
               <motion.span
                 whileHover={{ scale: 1.05, rotate: -2 }}
                 whileTap={{ scale: 0.95 }}
                 transition={{ type: "spring", stiffness: 400, damping: 17 }}
-                className="relative flex h-10 w-10 items-center justify-center font-deva text-[22px] leading-none text-ink"
+                className="relative flex h-10 w-10 items-center justify-center"
               >
-                आ
+                <span className="font-mono text-sm font-medium tracking-tight text-ink">AM</span>
                 {[
                   "left-0 top-0 border-l border-t",
                   "right-0 top-0 border-r border-t",
@@ -224,15 +221,15 @@ data-lenis-prevent          >
                   <span
                     key={pos}
                     className={cn(
-                      "absolute h-2.5 w-2.5 border-gilt/70 transition-colors duration-300 group-hover:border-lapis",
+                      "absolute h-2.5 w-2.5 border-accent/70 transition-colors duration-300 group-hover:border-accent",
                       pos
                     )}
                   />
                 ))}
               </motion.span>
               <span className="hidden text-[15px] font-semibold tracking-tight text-ink sm:inline">
-  Aadarsh Mishra
-</span>
+                Aadarsh Mishra
+              </span>
             </a>
 
             {/* Desktop — catalogue numerals + drawn underline */}
@@ -249,7 +246,7 @@ data-lenis-prevent          >
                     <span
                       className={cn(
                         "font-mono text-[11px] transition-colors duration-300",
-                        isActive ? "text-lapis" : "text-gilt group-hover:text-lapis"
+                        isActive ? "text-accent" : "text-ink/35 group-hover:text-accent/70"
                       )}
                     >
                       {pad(i + 1)}
@@ -263,7 +260,7 @@ data-lenis-prevent          >
                       {link.label}
                       <span
                         className={cn(
-                          "absolute -bottom-0.5 left-0 h-px w-full origin-left bg-lapis transition-transform duration-300",
+                          "absolute -bottom-0.5 left-0 h-px w-full origin-left bg-accent transition-transform duration-300",
                           isActive ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
                         )}
                       />
@@ -274,11 +271,24 @@ data-lenis-prevent          >
             </div>
 
             <div className="flex items-center gap-2.5">
-              {/* Nocturne toggle — the eclipse sweeps out of this exact pixel */}
+              {/* Terminal — visible on purpose: a USP nobody finds is wasted */}
+              <button
+                onClick={toggleTerminal}
+                aria-label="Open terminal — backtick or Command K"
+                title="Terminal — ` or ⌘K"
+                className="flex h-9 items-center gap-1.5 rounded-full border border-hairline px-2.5 text-ink/60 transition-colors duration-300 hover:border-accent/50 hover:text-accent active:scale-95 md:px-3"
+              >
+                <Terminal size={15} strokeWidth={2.2} />
+                <span className="hidden font-mono text-[10px] uppercase tracking-[0.14em] lg:inline">
+                  ⌘K
+                </span>
+              </button>
+
+              {/* Theme toggle — the eclipse sweeps out of this exact pixel */}
               <button
                 onClick={toggleTheme}
-                aria-label={`Switch to ${theme === "dark" ? "daylight" : "nocturne"}`}
-                className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-hairline text-gilt transition-colors duration-300 hover:border-lapis/50 hover:text-lapis active:scale-95"
+                aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+                className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-hairline text-accent transition-colors duration-300 hover:border-accent/50 active:scale-95"
               >
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.span
@@ -305,7 +315,7 @@ data-lenis-prevent          >
                 }}
                 aria-label={menuOpen ? "Close menu" : "Open menu"}
                 aria-expanded={menuOpen}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-hairline text-ink/70 transition-colors duration-300 hover:border-lapis/50 hover:text-ink active:scale-95 md:hidden"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-hairline text-ink/70 transition-colors duration-300 hover:border-accent/50 hover:text-ink active:scale-95 md:hidden"
               >
                 <motion.div
                   animate={{ rotate: menuOpen ? 90 : 0 }}
@@ -322,10 +332,10 @@ data-lenis-prevent          >
           </div>
         </Container>
 
-        {/* Reading progress — a gilt hairline along the bar's edge */}
+        {/* Reading progress — an accent hairline along the bar's edge */}
         <div className="h-px w-full bg-hairline">
           <motion.div
-            className="h-px bg-gilt"
+            className="h-px bg-accent"
             style={{ width: `${progress * 100}%` }}
             transition={{ duration: 0.1 }}
           />
