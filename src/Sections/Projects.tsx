@@ -188,8 +188,30 @@ function PreviewFrame({ project }: { project: Project }) {
   );
 }
 
+/* Case-study cover — own component + own broken-image state, and it
+   lives inside the per-project keyed subtree, so it remounts fresh
+   on every Next: a 404 on project 1 never bleeds into project 2. */
+function CaseCover({ project }: { project: Project }) {
+  const [broken, setBroken] = useState(false);
+  return (
+    <div className="relative mt-10 aspect-[16/9] w-full overflow-hidden border border-hairline bg-raised">
+      {project.coverImage && !broken ? (
+        <img
+          src={project.coverImage}
+          alt={`${project.title} — interface`}
+          onError={() => setBroken(true)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <TypographicCover project={project} variant="large" />
+      )}
+    </div>
+  );
+}
+
 /* Case study overlay — curtain up, wheel-scrolls (data-lenis-prevent),
-   Esc closes, focus trapped inside, focus returns to the opener. */
+   Esc closes (deferring to the terminal if it's open), focus trapped
+   inside, focus returns to the opener. */
 function CaseStudy({
   index,
   onClose,
@@ -287,14 +309,18 @@ function CaseStudy({
           </Container>
         </div>
 
-        <AnimatePresence mode="wait">
+        {/* onExitComplete resets scroll while the screen is blank —
+            the visitor never sees the new project at the old offset. */}
+        <AnimatePresence
+          mode="wait"
+          onExitComplete={() => scrollRef.current?.scrollTo({ top: 0 })}
+        >
           <motion.div
             key={project.id}
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.3, ease: EASE }}
-            onAnimationComplete={() => scrollRef.current?.scrollTo({ top: 0 })}
             className="pb-24 pt-10 md:pt-16"
           >
             <Container>
@@ -328,20 +354,7 @@ function CaseStudy({
                 )}
               </div>
 
-              <div className="relative mt-10 aspect-[16/9] w-full overflow-hidden border border-hairline bg-raised">
-                {project.coverImage ? (
-                  <img
-                    src={project.coverImage}
-                    alt={`${project.title} — interface`}
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).style.display = "none";
-                    }}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <TypographicCover project={project} variant="large" />
-                )}
-              </div>
+              <CaseCover project={project} />
 
               <p className="mt-12 max-w-[65ch] text-base leading-[1.8] text-ink/80 md:text-lg">
                 {project.description || project.oneLiner}
@@ -444,23 +457,23 @@ function Projects() {
     });
   };
 
+  /* Terminal bridge — `work n` in the shell opens case study n here. */
   useEffect(() => {
-  const openFromTerminal = (e: Event) => {
-    const i = (e as CustomEvent<number>).detail;
-    if (typeof i !== "number" || !projects[i]) return;
-    setHovered(null);
-    setOpenIndex(i);
-    setVisited((prev) => {
-      if (prev.has(projects[i].id)) return prev;
-      const next = new Set(prev);
-      next.add(projects[i].id);
-      return next;
-    });
-  };
-  window.addEventListener("portfolio:open-project", openFromTerminal);
-  return () => window.removeEventListener("portfolio:open-project", openFromTerminal);
-}, []);
-
+    const openFromTerminal = (e: Event) => {
+      const i = (e as CustomEvent<number>).detail;
+      if (typeof i !== "number" || !projects[i]) return;
+      setHovered(null);
+      setOpenIndex(i);
+      setVisited((prev) => {
+        if (prev.has(projects[i].id)) return prev;
+        const next = new Set(prev);
+        next.add(projects[i].id);
+        return next;
+      });
+    };
+    window.addEventListener("portfolio:open-project", openFromTerminal);
+    return () => window.removeEventListener("portfolio:open-project", openFromTerminal);
+  }, []);
 
   const close = useCallback(() => {
     setOpenIndex(null);
