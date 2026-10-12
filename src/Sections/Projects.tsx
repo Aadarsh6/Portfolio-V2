@@ -5,6 +5,9 @@ import {
   useMotionValue,
   useSpring,
   useReducedMotion,
+  useScroll,
+  useTransform,
+  useVelocity,
 } from "framer-motion";
 import { ArrowUpRight, X } from "lucide-react";
 import { SiGithub } from "react-icons/si";
@@ -19,8 +22,7 @@ function pad(n: number) {
 
 const stop = (e: React.MouseEvent) => e.stopPropagation();
 
-/* Typographic cover — no screenshot? The name IS the visual.
-   compact = hover preview card, large = case-study cover. */
+/* Typographic cover — no screenshot? The name IS the visual. */
 function TypographicCover({
   project,
   variant = "compact",
@@ -55,16 +57,17 @@ function TypographicCover({
   );
 }
 
-/* One index row. Compact by design — the case study is the showcase,
-   this is the table of contents. */
+/* One index row — compact by design; the case study is the showcase. */
 function Row({
   project,
   index,
+  visited,
   onOpen,
   onEnter,
 }: {
   project: Project;
   index: number;
+  visited: boolean;
   onOpen: () => void;
   onEnter: () => void;
 }) {
@@ -90,8 +93,14 @@ function Row({
       transition={{ duration: 0.45, delay: index * 0.04, ease: EASE }}
       className="group flex cursor-pointer items-center gap-5 border-t border-hairline py-5 transition-colors duration-300 last:border-b hover:bg-ink/[0.025] md:gap-8 md:py-6"
     >
-      <span className="w-8 shrink-0 font-mono text-[11px] text-accent">
-        {pad(index + 1)}
+      {/* Number + catalogue tick — the tick fills once you've read the work */}
+      <span className="flex w-8 shrink-0 flex-col items-start gap-1.5">
+        <span className="font-mono text-[11px] text-accent">{pad(index + 1)}</span>
+        <span
+          aria-hidden="true"
+          title={visited ? "Viewed" : undefined}
+          className={`h-px w-3.5 ${visited ? "bg-accent" : "bg-hairline"}`}
+        />
       </span>
 
       <div className="min-w-0 flex-1">
@@ -109,7 +118,6 @@ function Row({
         </p>
       )}
 
-      {/* Live marker — deployed work announces itself; source-only stays quiet */}
       <div className="hidden shrink-0 flex-col items-end gap-1 md:flex">
         <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink/40">
           {project.year}
@@ -129,7 +137,6 @@ function Row({
         )}
       </div>
 
-      {/* Mobile thumbnail — hover doesn't exist on touch, so show it */}
       <div className="shrink-0 md:hidden">
         {hasImage ? (
           <img
@@ -167,9 +174,6 @@ function Row({
   );
 }
 
-/* Hover preview — springs after the cursor, tilts like a held card.
-   Broken/missing images fall back to the typographic cover, so the
-   card always looks intentional. */
 function PreviewFrame({ project }: { project: Project }) {
   const [broken, setBroken] = useState(false);
   return project.coverImage && !broken ? (
@@ -184,8 +188,8 @@ function PreviewFrame({ project }: { project: Project }) {
   );
 }
 
-/* Case study overlay — unchanged: curtain up, wheel-scrolls via
-   data-lenis-prevent, Esc closes, focus returns to the opener. */
+/* Case study overlay — curtain up, wheel-scrolls (data-lenis-prevent),
+   Esc closes, focus trapped inside, focus returns to the opener. */
 function CaseStudy({
   index,
   onClose,
@@ -196,6 +200,7 @@ function CaseStudy({
   onNext: () => void;
 }) {
   const project = projects[index];
+  const overlayRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const restoreRef = useRef<HTMLElement | null>(null);
@@ -209,7 +214,26 @@ function CaseStudy({
     closeRef.current?.focus();
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
+      // Focus trap — Tab cycles within the dialog, never behind it.
+      if (e.key === "Tab") {
+        const focusables = overlayRef.current?.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        );
+        if (!focusables || focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener("keydown", onKey);
 
@@ -226,6 +250,7 @@ function CaseStudy({
 
   return (
     <motion.div
+      ref={overlayRef}
       role="dialog"
       aria-modal="true"
       aria-label={`${project.title} — case study`}
@@ -385,6 +410,7 @@ function Projects() {
   const reduced = useReducedMotion();
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [hovered, setHovered] = useState<number | null>(null);
+  const [visited, setVisited] = useState<Set<string>>(() => new Set());
   const listRef = useRef<HTMLDivElement>(null);
 
   const mouseX = useMotionValue(0);
@@ -392,11 +418,29 @@ function Projects() {
   const springX = useSpring(mouseX, { damping: 26, stiffness: 300, mass: 0.5 });
   const springY = useSpring(mouseY, { damping: 26, stiffness: 300, mass: 0.5 });
 
+  /* Velocity skew — the list has mass: tilts with scroll speed,
+     springs back to straight. */
+  const { scrollY } = useScroll();
+  const velocity = useVelocity(scrollY);
+  const skewRaw = useTransform(velocity, [-1600, 1600], [-1.4, 1.4]);
+  const skew = useSpring(skewRaw, { stiffness: 90, damping: 25, mass: 0.4 });
+
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = listRef.current?.getBoundingClientRect();
     if (!rect) return;
     mouseX.set(e.clientX - rect.left);
     mouseY.set(e.clientY - rect.top);
+  };
+
+  const open = (i: number) => {
+    setHovered(null);
+    setOpenIndex(i);
+    setVisited((prev) => {
+      if (prev.has(projects[i].id)) return prev;
+      const next = new Set(prev);
+      next.add(projects[i].id);
+      return next;
+    });
   };
 
   const close = useCallback(() => {
@@ -431,14 +475,15 @@ function Projects() {
             transition={{ duration: 0.5, delay: 0.15 }}
             className="hidden pb-1.5 text-right font-mono text-[11px] uppercase tracking-[0.14em] text-ink/40 md:block"
           >
-            {pad(projects.length)} — full-stack · AI · systems
+            {pad(projects.length)} works · {visited.size} viewed
           </motion.p>
         </div>
 
-        <div
+        <motion.div
           ref={listRef}
           onMouseMove={handleMouseMove}
           onMouseLeave={() => setHovered(null)}
+          style={reduced ? undefined : { skewY: skew }}
           className="relative"
         >
           {projects.map((project, i) => (
@@ -446,10 +491,8 @@ function Projects() {
               key={project.id}
               project={project}
               index={i}
-              onOpen={() => {
-                setHovered(null);
-                setOpenIndex(i);
-              }}
+              visited={visited.has(project.id)}
+              onOpen={() => open(i)}
               onEnter={() => setHovered(i)}
             />
           ))}
@@ -476,7 +519,7 @@ function Projects() {
               )}
             </AnimatePresence>
           )}
-        </div>
+        </motion.div>
       </Container>
 
       <AnimatePresence>
