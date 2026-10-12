@@ -17,6 +17,7 @@ const nextId = () => ++lineId;
 
 const PROMPT = "visitor@aadarshm:~$";
 const EMAIL = "aadarshakmishra16@gmail.com";
+const RESUME_URL = "/Aadarsh_Mishra_Resume.pdf";
 
 const BOOT_LINES = [
   "Aadarsh Mishra — portfolio shell v1.0",
@@ -25,7 +26,7 @@ const BOOT_LINES = [
 
 const HELP: [string, string][] = [
   ["work [n]", "list the works · open case study n (1–5)"],
-  ["resume", "Opens the resume"],
+  ["resume · cv", "open my résumé (PDF)"],
   ["about · stack · contact · top", "glide to a section"],
   ["email", "copy my email to your clipboard"],
   ["github · x · linkedin", "open profiles"],
@@ -49,6 +50,7 @@ function Terminal() {
   const [history, setHistory] = useState<string[]>([]);
   const historyIndex = useRef(-1);
   const bootedRef = useRef(false);
+  const handoffRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const restoreRef = useRef<HTMLElement | null>(null);
@@ -61,7 +63,7 @@ function Terminal() {
     bodyRef.current?.scrollTo({ top: bodyRef.current.scrollHeight });
   }, [lines, open]);
 
-  /* Toggle: ` key, ⌘K / Ctrl+K, or the footer's button event.
+  /* Toggle: ` key, ⌘K / Ctrl+K, or the navbar / footer button event.
      Never hijacks keys while the visitor is typing in a field. */
   useEffect(() => {
     const toggle = () =>
@@ -108,7 +110,13 @@ function Terminal() {
       };
     }
     delete document.body.dataset.terminal;
-    restoreRef.current?.focus?.();
+    // If a case study just took over (`work n`), focus belongs to it —
+    // don't yank it back to whatever opened the terminal.
+    if (handoffRef.current) {
+      handoffRef.current = false;
+    } else {
+      restoreRef.current?.focus?.();
+    }
   }, [open]);
 
   /* First-open boot sequence. */
@@ -145,6 +153,7 @@ function Terminal() {
       return;
     }
     print(`opening ${pad(i + 1)} — ${p.title}…`, "ok");
+    handoffRef.current = true; // focus belongs to the case study now
     window.dispatchEvent(new CustomEvent("portfolio:open-project", { detail: i }));
     setTimeout(() => setOpen(false), 300);
   };
@@ -211,6 +220,12 @@ function Terminal() {
         copyEmail();
         break;
 
+      case "resume":
+      case "cv":
+        window.open(RESUME_URL, "_blank");
+        print("→ opening résumé…", "ok");
+        break;
+
       case "github":
         window.open("https://github.com/Aadarsh6", "_blank");
         print("→ github.com/Aadarsh6", "ok");
@@ -266,12 +281,9 @@ function Terminal() {
     }
   };
 
+  /* Enter is handled by the form's onSubmit only — handling it here
+     as well made every command run twice (keydown + submit). */
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      run(value);
-      setValue("");
-      return;
-    }
     if (e.key === "Tab") {
       e.preventDefault(); // it's a shell — Tab stays home
       return;
@@ -310,7 +322,6 @@ function Terminal() {
     <AnimatePresence>
       {open && (
         <motion.div
-          data-terminal-open=""
           role="dialog"
           aria-label="Portfolio terminal"
           initial={{ y: "-100%" }}
