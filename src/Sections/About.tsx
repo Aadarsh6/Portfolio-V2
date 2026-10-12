@@ -1,77 +1,132 @@
+import { useState } from "react";
 import { motion } from "framer-motion";
 import Container from "../components/Ui/Container";
 
-const HIGHLIGHTS = [
+const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+/* Optional portrait. Drop a file at e.g. /about/portrait.jpg and set
+   the path — a framed column appears and the text reflows around it.
+   Leave it null and the section stays text-first. Broken paths hide
+   themselves, same as the project covers. */
+const PORTRAIT: string | null = null;
+
+const STATS = [
   { value: "2+", label: "Years building" },
   { value: "10+", label: "Projects shipped" },
-  { value: "Delhi", label: "Based in, IN" },
-//   { value: "Open", label: "For freelance" },
+  { value: "03", label: "Platforms — web, browser, terminal" },
+  { value: "Delhi", label: "Based in, India" },
 ];
 
 function About() {
-  return (
-    <section id="about" className="py-24 md:py-32">
-      <Container>
-        <div className="mx-auto max-w-5xl">
-          <motion.p
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.5 }}
-            className="mb-4 font-mono text-md font-bold uppercase tracking-[0.3em] text-secondary"
-          >
-            About
-          </motion.p>
+  const [portraitBroken, setPortraitBroken] = useState(false);
+  const showPortrait = !!PORTRAIT && !portraitBroken;
 
+  return (
+    <section id="about" className="relative py-24 md:py-32">
+      <Container>
+        <div className="mb-8 flex items-end justify-between gap-6 md:mb-10">
           <motion.h2
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.6, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
-            className="max-w-4xl font-display text-3xl font-medium leading-[1.12] tracking-tight text-text-light md:text-5xl dark:text-text-dark"
+            viewport={{ once: true, amount: 0.6 }}
+            transition={{ duration: 0.55, ease: EASE }}
+            className="font-display text-5xl font-semibold uppercase tracking-tight text-ink md:text-6xl"
           >
-            Building products from idea to deployment with a focus on performance, usability, and solving real problems.
+            About
           </motion.h2>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.5, delay: 0.12 }}
-            className="mt-8 max-w-3xl text-base leading-[1.85] text-text-light/70 dark:text-text-dark/70 md:text-lg"
+          <motion.p
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5, delay: 0.15 }}
+            className="hidden pb-1.5 text-right font-mono text-[11px] uppercase tracking-[0.14em] text-ink/40 md:block"
           >
-            <p>
-              I&apos;m Aadarsh Mishra, a Full Stack Developer who enjoys turning ideas into real products. From designing intuitive interfaces to building scalable backends and integrating AI.
-
-           
-            </p>
-            <p className="mt-5">
-              Over the past few years I've built productivity tools, AI-powered applications, and modern web experiences using React, TypeScript, Node.js, PostgreSQL, and other modern technologies. I'm constantly exploring new areas like machine learning and Web3, always looking for better ways to build products that are fast, reliable, and genuinely useful.
-            </p>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-            className="mt-16 grid grid-cols-2 gap-x-8 justify-center gap-y-10 border-t border-black/10 pt-10 sm:grid-cols-4 dark:border-white/10"
-          >
-            {HIGHLIGHTS.map((item) => (
-              <div key={item.label}>
-                <p className="font-display text-2xl font-bold text-text-light md:text-3xl dark:text-text-dark">
-                  {item.value}
-                </p>
-                <p className="mt-1 text-xs uppercase tracking-[0.18em] text-text-light/45 dark:text-text-dark/45">
-                  {item.label}
-                </p>
-              </div>
-            ))}
-          </motion.div>
+            01 — full-stack developer
+          </motion.p>
         </div>
+
+        <div className={showPortrait ? "grid gap-10 md:grid-cols-12 md:gap-14" : ""}>
+          <div className={showPortrait ? "md:col-span-7" : "max-w-[720px]"}>
+            <motion.p
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.4 }}
+              transition={{ duration: 0.55, delay: 0.05, ease: EASE }}
+              className="font-display text-[clamp(1.7rem,3.4vw,2.5rem)] font-medium leading-[1.18] tracking-tight text-ink"
+            >
+              I care most about the parts of a product that have to be
+              provably right.
+            </motion.p>
+
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.5, delay: 0.12, ease: EASE }}
+              className="mt-6 max-w-[58ch] text-[15px] leading-[1.85] text-ink/70 md:text-base"
+            >
+              <p>
+                I&apos;m Aadarsh Mishra, a full-stack developer from Delhi.
+                The five works on this page run from peer-to-peer encryption
+                in the terminal to AI products that verify their own
+                outputs — different stacks, same habit: I sweat the
+                unglamorous middle. Idempotent webhooks. Tests for the
+                wrong-key case. Error states nobody demos.
+              </p>
+              <p className="mt-5">
+                Lately I&apos;ve been going deeper where AI meets real
+                infrastructure — the guardrails, not the demo: redaction,
+                verification, fallbacks. The principle underneath it all:
+                if it can&apos;t survive a bad day in production, it
+                isn&apos;t finished.
+              </p>
+            </motion.div>
+          </div>
+
+          {PORTRAIT && !portraitBroken && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.55, delay: 0.15, ease: EASE }}
+              className="md:col-span-5 md:order-2"
+            >
+              <div className="relative aspect-[4/5] overflow-hidden border border-hairline bg-raised">
+                <img
+                  src={PORTRAIT}
+                  alt="Portrait of Aadarsh Mishra"
+                  onError={() => setPortraitBroken(true)}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.2em] text-ink/35">
+                Aadarsh Mishra · Delhi, IN
+              </p>
+            </motion.div>
+          )}
+        </div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.4 }}
+          transition={{ duration: 0.5, delay: 0.2, ease: EASE }}
+          className="mt-14 grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-4 md:mt-16"
+        >
+          {STATS.map((item) => (
+            <div key={item.label} className="border-t border-hairline pt-5">
+              <p className="font-display text-2xl font-semibold tracking-tight text-ink md:text-3xl">
+                {item.value}
+              </p>
+              <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-ink/40">
+                {item.label}
+              </p>
+            </div>
+          ))}
+        </motion.div>
       </Container>
     </section>
   );
 }
 
-export default About;
+export default About; 
