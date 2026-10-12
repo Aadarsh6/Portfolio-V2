@@ -115,8 +115,10 @@ function Terminal() {
     if (!open || bootedRef.current) return;
     bootedRef.current = true;
     if (reduced) {
-      setLines(BOOT_LINES.map((text) => ({ id: nextId(), text, tone: "dim" as const })));
-      return;
+      const timeout = window.setTimeout(() => {
+        setLines(BOOT_LINES.map((text) => ({ id: nextId(), text, tone: "dim" as const })));
+      }, 0);
+      return () => window.clearTimeout(timeout);
     }
     BOOT_LINES.forEach((text, i) => {
       setTimeout(() => print(text, "dim"), 180 + i * 280);

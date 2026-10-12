@@ -39,6 +39,15 @@ function Footer() {
               Top
               <ArrowUp size={11} aria-hidden="true" />
             </a>
+            
+            <button
+  onClick={() => window.dispatchEvent(new CustomEvent("portfolio:terminal"))}
+  className="inline-flex items-center gap-1.5 uppercase transition-colors hover:text-accent"
+>
+  Terminal
+  <span className="hidden sm:inline">⌘K</span>
+</button>
+
           </span>
         </Container>
       </div>
