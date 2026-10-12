@@ -233,6 +233,14 @@ function Hero() {
           >
             aadarshakmishra16@gmail.com
           </a>
+          <a
+  href="/Aadarsh_Mishra_Resume.pdf"
+  target="_blank"
+  rel="noopener noreferrer"
+  className="font-mono text-[13px] text-ink/55 transition-colors hover:text-accent"
+>
+  Résumé ↗
+</a>
         </motion.div>
       </Container>
 

@@ -44,7 +44,7 @@
 
   --hairline: color-mix(in srgb, var(--ink) 14%, transparent);
   --ghost-ink: color-mix(in srgb, var(--ink) 15%, transparent);
-  --grain: 0.045;
+  --grain: 0.022;
   --intro-glow: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 

@@ -447,12 +447,20 @@ function Projects() {
   useEffect(() => {
   const openFromTerminal = (e: Event) => {
     const i = (e as CustomEvent<number>).detail;
-    if (typeof i === "number" && projects[i]) open(i);
+    if (typeof i !== "number" || !projects[i]) return;
+    setHovered(null);
+    setOpenIndex(i);
+    setVisited((prev) => {
+      if (prev.has(projects[i].id)) return prev;
+      const next = new Set(prev);
+      next.add(projects[i].id);
+      return next;
+    });
   };
   window.addEventListener("portfolio:open-project", openFromTerminal);
   return () => window.removeEventListener("portfolio:open-project", openFromTerminal);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
 }, []);
+
 
   const close = useCallback(() => {
     setOpenIndex(null);
