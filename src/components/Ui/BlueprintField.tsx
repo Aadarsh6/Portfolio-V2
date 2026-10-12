@@ -38,8 +38,7 @@ function BlueprintField() {
   return (
     <div ref={containerRef} className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
       {/* Always-visible base layer, barely there */}
-      <div className="absolute inset-0 opacity-[0.05] dark:opacity-[0.07]" style={gridStyle} />
-
+<div className="absolute inset-0 opacity-[0.08] dark:opacity-[0.07]" style={gridStyle} />
       {/* Brighter layer, only shown where the cursor is */}
       {!prefersReducedMotion && (
         <motion.div
