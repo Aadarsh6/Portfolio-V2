@@ -3,11 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Check, Copy } from "lucide-react";
 import MagneticButton from "./Ui/MagneticButton";
 
-interface CopyableEmailProps {
-  email: string;
-}
-
-function CopyableEmail({ email }: CopyableEmailProps) {
+function CopyableEmail({ email }: { email: string }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -16,28 +12,39 @@ function CopyableEmail({ email }: CopyableEmailProps) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Clipboard API can fail on non-HTTPS/unsupported browsers — mailto
-      // still works as a fallback via the link itself.
+      /* Clipboard API can fail on non-HTTPS — mailto still works
+         through the link itself. */
     }
   };
 
   return (
-    <div className="relative inline-flex flex-col items-center">
+    <div className="relative">
       <MagneticButton
         href={`mailto:${email}`}
-        strength={10}
-        className="group inline-flex items-center gap-3 font-display text-2xl font-bold tracking-tight text-text-light transition-colors duration-300 hover:text-accent dark:text-text-dark sm:text-4xl md:text-5xl"
+        strength={8}
+        className="group inline-flex flex-wrap items-center gap-3 md:gap-4"
       >
-        <span
-          onClick={(e) => {
-            e.preventDefault();
-            handleCopy();
-          }}
-        >
+        <span className="font-display text-[clamp(1.05rem,5.2vw,3.3rem)] font-semibold tracking-tight text-ink transition-colors duration-300 group-hover:text-accent [overflow-wrap:anywhere]">
           {email}
         </span>
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-black/10 text-text-light/40 transition-colors duration-300 group-hover:border-secondary/40 group-hover:text-secondary dark:border-white/15 dark:text-text-dark/40 sm:h-11 sm:w-11">
-          {copied ? <Check size={18} /> : <Copy size={16} />}
+
+        <span
+          role="button"
+          tabIndex={0}
+          aria-label="Copy email address"
+          onClick={(e) => {
+            e.preventDefault(); // copy, don't open the mail client
+            handleCopy();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              handleCopy();
+            }
+          }}
+          className="flex h-10 w-10 shrink-0 items-center justify-center border border-hairline text-ink/45 transition-colors duration-300 group-hover:border-accent/50 group-hover:text-accent md:h-12 md:w-12"
+        >
+          {copied ? <Check size={16} /> : <Copy size={15} />}
         </span>
       </MagneticButton>
 
@@ -48,8 +55,8 @@ function CopyableEmail({ email }: CopyableEmailProps) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 4 }}
             transition={{ duration: 0.2 }}
-            className="absolute -bottom-7 font-mono text-xs uppercase tracking-[0.2em] text-accent"
             aria-live="polite"
+            className="absolute -bottom-8 left-0 font-mono text-[11px] uppercase tracking-[0.22em] text-accent"
           >
             Copied to clipboard
           </motion.span>
