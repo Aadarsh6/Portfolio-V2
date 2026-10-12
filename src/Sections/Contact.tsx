@@ -109,7 +109,7 @@ function Contact() {
     className="inline-flex items-center gap-2 border border-hairline px-3 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-ink/60 transition-colors duration-300 hover:border-accent/50 hover:text-accent"
   >
     <FileText size={13} aria-hidden="true" />
-    Résumé — PDF
+    Resume — PDF
   </a>
 </motion.div>
 
