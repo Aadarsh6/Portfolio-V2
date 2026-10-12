@@ -443,6 +443,16 @@ function Projects() {
     });
   };
 
+  useEffect(() => {
+  const openFromTerminal = (e: Event) => {
+    const i = (e as CustomEvent<number>).detail;
+    if (typeof i === "number" && projects[i]) open(i);
+  };
+  window.addEventListener("portfolio:open-project", openFromTerminal);
+  return () => window.removeEventListener("portfolio:open-project", openFromTerminal);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, []);
+
   const close = useCallback(() => {
     setOpenIndex(null);
     setHovered(null);
