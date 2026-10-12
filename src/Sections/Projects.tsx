@@ -215,6 +215,7 @@ function CaseStudy({
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        if (document.body.dataset.terminal) return; // terminal owns this keypress
         onClose();
         return;
       }
