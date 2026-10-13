@@ -1,63 +1,103 @@
-Aadarsh Mishra, Portfolio
-A portfolio you can operate. Press ` or Ctrl+K anywhere on the site.
+# Aadarsh Mishra — Portfolio
 
-Full-stack developer portfolio built around one idea: the page as aninstrument — a command line, a reticle cursor, live telemetry, and fivereal works presented as case studies.
+> **A portfolio you can operate.** Press `` ` `` or `Ctrl/⌘ + K` anywhere on the site.
 
-URL: https://aadarshm.me
+A full-stack developer portfolio built around one idea: **the page as an instrument**. It has a command line, a reticle cursor, live telemetry, and five real works presented as case studies.
 
-Features
-Operable terminal — a working shell (⌘K / Ctrl+K / backtick) thatdrives the whole site: work 3 opens a case study, about glides toa section, email copies to clipboard, theme switches rooms.Command history (↑/↓), easter eggs included.
-Eclipse theme transition — light/dark change sweeps across thepage from the toggle button instead of hard-swapping.
-Signature intro — a traced, animated version of my handwrittensignature plays once per session, then a faster pass afterward.
-Case-study overlays — full-screen takeovers per project withscroll parallax plates, typographic fallback covers when ascreenshot doesn't exist, focus trapping, Esc to close.
-Instrument chrome — reticle cursor with element snapping, livetelemetry rail (cursor position / scroll depth / local time),animated film grain, scroll-velocity skew.
-Accessibility — full reduced-motion support across every feature,keyboard operability everywhere, focus restoration after overlays,semantic tokens for contrast in both themes.
-Stack
-React 19 + TypeScript + Vite
-Tailwind CSS v4 (semantic design tokens — one variable set flips per theme)
-Framer Motion (springs, overlays, scroll-linked motion)
-Lenis (smooth scroll + anchor gliding)
-Fonts: Clash Display, Satoshi (Fontshare), IBM Plex Mono (Google Fonts)
-Getting started
-git clone https://github.com/Aadarsh6/portfolio.gitcd portfolionpm installnpm run dev      # http://localhost:5173npm run build    # production build → dist/
-Project structure
-text
+🔗 **Live:** [aadarshm.me](https://aadarshm.me)
 
+---
+
+## ✨ Features
+
+- **Operable terminal:** A working shell (`⌘K` / `Ctrl+K` / `` ` ``) that drives the whole site. `work 3` opens a case study, `about` glides to a section, `email` copies to clipboard, and `theme` switches rooms. Includes command history (↑/↓) and easter eggs.
+- **Eclipse theme transition:** Light/dark mode sweeps across the page from the toggle button instead of hard-swapping.
+- **Signature intro:** A traced, animated version of my handwritten signature plays once per session, then a faster pass afterward.
+- **Case-study overlays:** Full-screen takeovers per project with scroll parallax plates, typographic fallback covers when a screenshot doesn't exist, focus trapping, and `Esc` to close.
+- **Instrument chrome:** Reticle cursor with element snapping, a live telemetry rail (cursor position / scroll depth / local time), animated film grain, and scroll-velocity skew.
+- **Accessibility:** Full reduced-motion support across every feature, keyboard operability everywhere, focus restoration after overlays, and semantic tokens for contrast in both themes.
+
+---
+
+## 🛠️ Tech Stack
+
+| Category   | Tools                                                              |
+| ---------- | ------------------------------------------------------------------ |
+| Framework  | React 19 + TypeScript + Vite                                       |
+| Styling    | Tailwind CSS v4 (semantic design tokens, one variable set per theme) |
+| Animation  | Framer Motion (springs, overlays, scroll-linked motion)            |
+| Scrolling  | Lenis (smooth scroll + anchor gliding)                             |
+| Fonts      | Clash Display, Satoshi (Fontshare), IBM Plex Mono (Google Fonts)   |
+
+---
+
+## 🚀 Getting Started
+
+```bash
+# Clone the repository
+git clone https://github.com/Aadarsh6/portfolio.git
+cd portfolio
+
+# Install dependencies
+npm install
+
+# Start the dev server (http://localhost:5173)
+npm run dev
+
+# Create a production build (output in dist/)
+npm run build
+```
+
+---
+
+## 📁 Project Structure
+
+```text
 src/
-├── Portfolio.tsx              # page composition + intro gating
+├── Portfolio.tsx              # Page composition + intro gating
 ├── Context/
-│   └── ThemeContext.tsx       # theme state + the eclipse transition
+│   └── ThemeContext.tsx       # Theme state + the eclipse transition
 ├── Sections/                  # Hero, Projects, Skills, About, Contact
 ├── components/
-│   ├── NavBar.tsx             # hide-on-scroll, progress hairline, ⌘K button
-│   ├── IntroSignature.tsx     # animated SVG signature splash
+│   ├── NavBar.tsx             # Hide-on-scroll, progress hairline, ⌘K button
+│   ├── IntroSignature.tsx     # Animated SVG signature splash
 │   ├── Footer.tsx
 │   └── Ui/
-│       ├── Terminal.tsx       # the operable shell (site USP)
-│       ├── CustomCursor.tsx   # reticle cursor + snake body
-│       ├── Telemetry.tsx      # live left-edge readout
-│       ├── BlueprintField.tsx # cursor-tracking grid backdrop
+│       ├── Terminal.tsx       # The operable shell (site USP)
+│       ├── CustomCursor.tsx   # Reticle cursor + snake body
+│       ├── Telemetry.tsx      # Live left-edge readout
+│       ├── BlueprintField.tsx # Cursor-tracking grid backdrop
 │       ├── MagneticButton.tsx
-│       └── Container.tsx      # single source of page width
-├── Data/                      # all content lives here — edit these
-│   ├── Project.ts             # the five works
-│   ├── Skils.ts               # skill groups
-│   ├── Socials.ts             # profile links
-│   └── SignaturePath.ts       # traced signature SVG path
+│       └── Container.tsx      # Single source of page width
+├── Data/                      # All content lives here, edit these
+│   ├── Project.ts             # The five works
+│   ├── Skils.ts               # Skill groups
+│   ├── Socials.ts             # Profile links
+│   └── SignaturePath.ts       # Traced signature SVG path
 └── lib/
-    └── lenis.ts               # smooth scroll + anchor gliding
-Customization
-Colors — everything derives from the tokens in src/index.css
-(--paper, --ink, --accent…). Change the values; the entire
-site, cursor, grain, and terminal follow.
-Content — src/Data/*.ts. Projects carry title, year,
-discipline, one-liner, description, highlights, tech, links; missing
-cover images degrade to typographic plates automatically.
-Terminal commands — the switch block in components/Ui/Terminal.tsx.
-Assets to add
-public/Aadarsh_Mishra_Resume.pdf (wired into hero, contact, footer, terminal)
-public/og-image.png (1200×630)
-public/projects/*.png — project covers
-License
-All rights reserved — it's a personal site. The code structure and
-techniques are free to learn from; the content and signature are mine.
+    └── lenis.ts               # Smooth scroll + anchor gliding
+```
+
+---
+
+## 🎨 Customization
+
+- **Colors:** Everything derives from the tokens in `src/index.css` (`--paper`, `--ink`, `--accent`, …). Change the values and the entire site, cursor, grain, and terminal follow.
+- **Content:** Edit `src/Data/*.ts`. Projects carry title, year, discipline, one-liner, description, highlights, tech, and links. Missing cover images degrade to typographic plates automatically.
+- **Terminal commands:** Edit the `switch` block in `src/components/Ui/Terminal.tsx`.
+
+---
+
+## 📌 Assets to Add
+
+| File                                  | Purpose                                                  |
+| ------------------------------------- | -------------------------------------------------------- |
+| `public/Aadarsh_Mishra_Resume.pdf`    | Wired into hero, contact, footer, and terminal           |
+| `public/og-image.png`                 | Social preview image (1200×630)                          |
+| `public/projects/*.png`               | Project cover images                                     |
+
+---
+
+## 📄 License
+
+**All rights reserved.** This is a personal site. The code structure and techniques are free to learn from, but the content and signature are mine.
