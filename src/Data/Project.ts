@@ -31,6 +31,7 @@ export const projects: Project[] = [
     ],
     tech: ["Python", "TCP Sockets", "PyNaCl", "SQLite", "pytest", "prompt_toolkit"],
     coverImage: "/projects/glypha.png",
+    link: "http://glypha.aadarshm.me/",
     github: "https://github.com/Aadarsh6/GLYPHA",
   },
   {
