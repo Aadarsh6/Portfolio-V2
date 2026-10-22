@@ -5,13 +5,17 @@ import Container from "../components/Ui/Container";
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
+function pad(n: number) {
+  return String(n).padStart(2, "0");
+}
+
 function Skills() {
   const totalTools = skills.reduce((sum, g) => sum + g.items.length, 0);
 
   return (
     <section id="skills" className="relative py-24 md:py-32">
       <Container>
-        <div className="mb-8 flex items-end justify-between gap-6 md:mb-12">
+        <div className="mb-8 flex items-end justify-between gap-6 md:mb-10">
           <motion.h2
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -21,9 +25,15 @@ function Skills() {
           >
             Stack
           </motion.h2>
-          <p className="hidden pb-1.5 text-right font-mono text-[11px] uppercase tracking-[0.14em] text-ink/55 md:block">
-            {totalTools} tools across {skills.length} groups
-          </p>
+          <motion.p
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5, delay: 0.15 }}
+            className="hidden pb-1.5 text-right font-mono text-[11px] uppercase tracking-[0.14em] text-ink/40 md:block"
+          >
+            {pad(skills.length)} groups · {totalTools} tools
+          </motion.p>
         </div>
 
         <motion.p
@@ -31,10 +41,10 @@ function Skills() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5, delay: 0.1, ease: EASE }}
-          className="mb-12 max-w-[52ch] text-[15px] leading-relaxed text-ink/70 md:mb-16 md:text-base"
+          className="mb-10 max-w-[52ch] text-[15px] leading-relaxed text-ink/70 md:text-base"
         >
-          What I reach for, grouped by where it sits in a product: from the
-          interface down to deployment.
+          What I reach for, from interface to deployment — on a slow
+          feed. Hover a row to hold it still.
         </motion.p>
 
         <SkillIndex groups={skills} />
