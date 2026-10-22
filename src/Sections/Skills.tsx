@@ -43,8 +43,8 @@ function Skills() {
           transition={{ duration: 0.5, delay: 0.1, ease: EASE }}
           className="mb-10 max-w-[52ch] text-[15px] leading-relaxed text-ink/70 md:text-base"
         >
-          What I reach for, from interface to deployment — on a slow
-          feed. Hover a row to hold it still.
+          What I reach for, from interface to deployment. The filled
+          segments mark every tool that shows up in the five works below.
         </motion.p>
 
         <SkillIndex groups={skills} />
