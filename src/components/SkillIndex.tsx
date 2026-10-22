@@ -1,5 +1,5 @@
-import { motion, useReducedMotion, useInView } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion, useInView } from "framer-motion";
 import { projects } from "../Data/Project";
 
 interface SkillGroup {
@@ -17,21 +17,24 @@ function pad(n: number) {
   return String(n).padStart(2, "0");
 }
 
-/* Which tools do the five real works actually use? Derived, not
-   hand-authored — the meters are honest. */
 function normalize(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
-const USED = new Set(
-  projects.flatMap((p) => p.tech.map(normalize)),
-);
+
+const USED = new Set(projects.flatMap((p) => p.tech.map(normalize)));
 
 function isUsed(item: string) {
   return USED.has(normalize(item));
 }
 
-/* The meter — one segment per tool. Used = accent, known = quiet.
-   Each row animates its own fill once, on first view, left to right. */
+function usedIn(item: string) {
+  return projects.filter((p) =>
+    p.tech.some((t) => normalize(t) === normalize(item)),
+  );
+}
+
+/* One row: header, meter, names, and the live readout. Hovering a
+   name OR its segment lights both and answers with the projects. */
 function GroupRow({
   group,
   index,
@@ -44,10 +47,11 @@ function GroupRow({
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.5 });
   const [filled, setFilled] = useState(reduced);
+  const [active, setActive] = useState<string | null>(null);
 
+  /* Boot pass — meters fill segment by segment, once, top to bottom. */
   useEffect(() => {
     if (reduced || !inView) return;
-    // Stagger rows so the panel "boots" top to bottom.
     const start = 300 + index * 140;
     const usedIndices = group.items
       .map((item, i) => (isUsed(item) ? i : -1))
@@ -59,6 +63,8 @@ function GroupRow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inView, reduced, index]);
 
+  const activeProjects = active ? usedIn(active) : [];
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
@@ -67,7 +73,10 @@ function GroupRow({
       transition={{ duration: 0.4, delay: index * 0.05, ease: EASE }}
       className="border-b border-hairline last:border-b-0"
     >
-      <div ref={ref} className="grid items-center gap-x-10 gap-y-4 py-7 md:grid-cols-[17rem_1fr] md:py-8">
+      <div
+        ref={ref}
+        className="grid items-center gap-x-10 gap-y-4 py-7 md:grid-cols-[17rem_1fr] md:py-8"
+      >
         <div className="flex items-baseline gap-3">
           <span className="font-mono text-[11px] text-accent">{pad(index + 1)}</span>
           <div>
@@ -81,51 +90,80 @@ function GroupRow({
         </div>
 
         <div>
-          {/* Segments */}
-          <div
-            className="flex flex-wrap items-center gap-[5px]"
-            role="img"
-            aria-label={`${group.category}: ${group.items.filter(isUsed).length} of ${group.items.length} tools appear across the five featured works`}
-          >
-            {group.items.map((item, i) => {
+          {/* Segments — the hover map. Height via classes (hover pops it
+              up), boot pop via framer scaleX — different properties, no
+              transform conflict. */}
+          <div className="flex flex-wrap items-center gap-[5px]" aria-hidden="true">
+            {group.items.map((item) => {
               const used = isUsed(item);
               const on = used && filled;
+              const isActive = active === item;
               return (
                 <motion.span
                   key={item}
-                  title={item}
-                  className={`h-2 w-8 shrink-0 border ${
-                    on
-                      ? "border-accent/50 bg-accent"
-                      : used
-                        ? "border-accent/40 bg-accent/20"
-                        : "border-hairline bg-transparent"
-                  }`}
+                  onMouseEnter={() => setActive(item)}
+                  onMouseLeave={() => setActive(null)}
                   initial={false}
                   animate={on ? { scaleX: [0.4, 1] } : {}}
                   transition={{ duration: 0.3, ease: EASE }}
                   style={{ transformOrigin: "left center" }}
-                  {...(i === 0 ? {} : {})}
+                  className={`h-2.5 w-8 shrink-0 cursor-default border transition-[height,border-color,background-color] duration-200 ${
+                    isActive
+                      ? "h-3.5 border-accent bg-accent"
+                      : on
+                        ? "border-accent/50 bg-accent"
+                        : used
+                          ? "border-accent/40 bg-accent/25"
+                          : "border-hairline bg-transparent"
+                  }`}
                 />
               );
             })}
           </div>
 
-          {/* The tools themselves — fully readable, hoverable */}
+          {/* The tools — fully readable, hover drives the same state */}
           <ul className="mt-3.5 flex flex-wrap gap-x-5 gap-y-1.5">
             {group.items.map((item) => (
               <li
                 key={item}
                 data-cursor="link"
-                className="cursor-default font-mono text-[12px] uppercase tracking-[0.14em] text-ink/55 transition-colors duration-300 hover:text-accent"
+                onMouseEnter={() => setActive(item)}
+                onMouseLeave={() => setActive(null)}
+                className={`cursor-default font-mono text-[12px] uppercase tracking-[0.14em] transition-colors duration-200 ${
+                  active === item ? "text-accent" : "text-ink/55"
+                }`}
               >
                 {item}
                 {isUsed(item) && (
-                  <span aria-hidden="true" className="ml-1.5 inline-block h-1 w-1 rounded-full bg-accent align-middle" />
+                  <span
+                    aria-hidden="true"
+                    className={`ml-1.5 inline-block h-1 w-1 rounded-full align-middle transition-colors duration-200 ${
+                      active === item ? "bg-accent" : "bg-accent/50"
+                    }`}
+                  />
                 )}
               </li>
             ))}
           </ul>
+
+          {/* The answer — always one line tall so nothing shifts */}
+          <p className="mt-3 min-h-[1.1rem] font-mono text-[11px] tracking-[0.06em]">
+            {active ? (
+              <>
+                <span className="text-accent">{active}</span>
+                <span className="text-ink/40"> → </span>
+                <span className="text-ink/70">
+                  {activeProjects.length > 0
+                    ? activeProjects.map((p) => p.title).join(" · ")
+                    : "not in the current five"}
+                </span>
+              </>
+            ) : (
+              <span className="text-ink/30">
+                hover a tool — see where it shipped
+              </span>
+            )}
+          </p>
         </div>
       </div>
     </motion.div>
