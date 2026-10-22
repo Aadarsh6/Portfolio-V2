@@ -1,8 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
-  animate,
   motion,
-  useInView,
   useReducedMotion,
   useScroll,
   useTransform,
@@ -14,34 +12,36 @@ import { projects } from "../Data/Project";
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 /* Optional portrait. Set a path like "/about/portrait.jpg" and it appears
-   above the checklist. Leave null and the section stays text-first.
-   Broken paths hide themselves. */
+   above the checklist. Leave null and the section stays text-first. */
 const PORTRAIT: string | null = null;
 
 const STATEMENT =
   "I care most about the parts of a product that have to be provably right.";
 
-const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
-
-// Edit the notes so each one matches something you actually built.
-const CHECKS = [
-  { title: "Idempotent webhooks", note: "A retried event never runs twice." },
-  { title: "Wrong-key tests", note: "Bad input fails loudly and safely." },
-  { title: "Error states", note: "The screens nobody demos get built." },
-  { title: "Redaction", note: "Sensitive data stays out of prompts." },
-  { title: "Verification", note: "AI output is checked before it's shown." },
-  { title: "Fallbacks", note: "A degraded answer beats a blank page." },
+const NUMBER_WORDS = [
+  "zero", "one", "two", "three", "four", "five", "six", "seven",
+  "eight", "nine", "ten",
 ];
 
-const STATS: { to?: number; pad?: number; suffix?: string; text?: string; label: string }[] = [
-  { to: 2, suffix: "+", label: "Years building" },
-  { to: 10, suffix: "+", label: "Projects shipped" },
-  { to: 3, pad: 2, label: "Platforms: web, browser, terminal" },
-  { text: "Delhi", label: "Based in India" },
+/* Every check names the work it came from — the checklist is a
+   summary of the portfolio, not a list of virtues. */
+const CHECKS: { project: string; title: string; note: string }[] = [
+  { project: "Revive AI", title: "Idempotent webhooks", note: "a replayed payment event can never act twice" },
+  { project: "Revive AI", title: "HMAC verification", note: "unsigned payloads never reach the database" },
+  { project: "GLYPHA", title: "Wrong-key tests", note: "22 tests, including decryption with the wrong key" },
+  { project: "IncidentLens", title: "Citation validation", note: "AI findings are rejected unless the cited line exists" },
+  { project: "IncidentLens", title: "Secret redaction", note: "keys and tokens are stripped before any analysis" },
+  { project: "X-craft", title: "Graceful fallbacks", note: "a failed model call degrades to a retry, not a blank page" },
 ];
 
-/* The one orchestrated moment: the statement lights up word by word
-   as you scroll through it. */
+const STATS = [
+  { value: "2+", label: "Years building" },
+  { value: "10+", label: "Projects shipped" },
+  { value: "03", label: "Platforms — web, browser, terminal" },
+  { value: "Delhi", label: "Based in, India" },
+];
+
+/* The one orchestrated moment: the statement lights up word by word. */
 function Word({
   word,
   range,
@@ -67,52 +67,18 @@ function Statement({ reduced }: { reduced: boolean }) {
   });
   const words = STATEMENT.split(" ");
   const size =
-    "font-display text-[clamp(2rem,5.2vw,4.25rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-ink";
+    "font-display text-[clamp(1.7rem,3.4vw,2.5rem)] font-medium leading-[1.18] tracking-tight text-ink";
 
-  if (reduced) return <p className={`max-w-5xl ${size}`}>{STATEMENT}</p>;
+  if (reduced) return <p className={`max-w-[24ch] ${size}`}>{STATEMENT}</p>;
 
   return (
-    <p ref={ref} aria-label={STATEMENT} className={`max-w-5xl ${size}`}>
+    <p ref={ref} aria-label={STATEMENT} className={`max-w-[24ch] ${size}`}>
       {words.map((w, i) => {
         const start = i / words.length;
         const end = Math.min(1, start + 1.6 / words.length);
         return <Word key={i} word={w} range={[start, end]} progress={scrollYProgress} />;
       })}
     </p>
-  );
-}
-
-function CountUp({
-  to,
-  pad = 0,
-  suffix = "",
-  reduced,
-}: {
-  to: number;
-  pad?: number;
-  suffix?: string;
-  reduced: boolean;
-}) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, amount: 0.8 });
-  const [n, setN] = useState(0);
-
-  useEffect(() => {
-    if (reduced) return;
-    if (!inView) return;
-    const controls = animate(0, to, {
-      duration: 1.2,
-      ease: EASE,
-      onUpdate: (v) => setN(Math.round(v)),
-    });
-    return () => controls.stop();
-  }, [inView, to, reduced]);
-
-  return (
-    <span ref={ref} className="tabular-nums">
-      {String(reduced ? to : n).padStart(pad, "0")}
-      {suffix}
-    </span>
   );
 }
 
@@ -155,8 +121,8 @@ function About() {
           >
             About
           </motion.h2>
-          <p className="hidden pb-1.5 text-right font-mono text-[11px] uppercase tracking-[0.14em] text-ink/55 md:block">
-            Full-stack developer, Delhi
+          <p className="hidden pb-1.5 text-right font-mono text-[11px] uppercase tracking-[0.14em] text-ink/40 md:block">
+            03 — full-stack developer
           </p>
         </div>
 
@@ -207,7 +173,7 @@ function About() {
             <div className="border border-hairline">
               <div className="flex items-baseline justify-between gap-4 border-b border-hairline px-5 py-3.5 font-mono text-[11px] uppercase tracking-[0.14em]">
                 <span className="text-ink/80">Before I call it finished</span>
-                <span className="text-ink/55">{CHECKS.length} checks</span>
+                <span className="text-ink/40">{pad(CHECKS.length)} checks</span>
               </div>
               <ul>
                 {CHECKS.map((c, i) => (
@@ -218,7 +184,9 @@ function About() {
                     <Tick delay={0.2 + i * 0.12} />
                     <div>
                       <p className="text-[15px] font-medium text-ink">{c.title}</p>
-                      <p className="mt-0.5 text-[14px] leading-snug text-ink/65">{c.note}</p>
+                      <p className="mt-0.5 text-[14px] leading-snug text-ink/65">
+                        <span className="text-accent">{c.project}</span> — {c.note}
+                      </p>
                     </div>
                   </li>
                 ))}
@@ -230,14 +198,10 @@ function About() {
         <div className="mt-16 grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-4 md:mt-24">
           {STATS.map((s) => (
             <div key={s.label} className="border-t border-hairline pt-5">
-              <p className="font-display text-4xl font-semibold tracking-tight text-ink md:text-5xl">
-                {s.to !== undefined ? (
-                  <CountUp to={s.to} pad={s.pad} suffix={s.suffix} reduced={reduced} />
-                ) : (
-                  s.text
-                )}
+              <p className="font-display text-2xl font-semibold tracking-tight text-ink md:text-3xl">
+                {s.value}
               </p>
-              <p className="mt-2 max-w-[22ch] font-mono text-[11px] uppercase leading-snug tracking-[0.12em] text-ink/55">
+              <p className="mt-1.5 max-w-[22ch] font-mono text-[10px] uppercase leading-snug tracking-[0.18em] text-ink/40">
                 {s.label}
               </p>
             </div>
@@ -246,6 +210,10 @@ function About() {
       </Container>
     </section>
   );
+}
+
+function pad(n: number) {
+  return String(n).padStart(2, "0");
 }
 
 export default About;
