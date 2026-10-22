@@ -15,13 +15,21 @@ const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const NAME_1 = "Aadarsh".split("");
 const NAME_2 = "Mishra".split("");
 
+const NUMBER_WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+
+// Your original size, kept on purpose.
+const NAME_SIZE =
+  "text-[clamp(3.1rem,13vw,10.5rem)] leading-[0.94] tracking-[-0.02em]";
+
+const FOCUS =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent";
+
 function pad(n: number) {
   return String(n).padStart(2, "0");
 }
 
 /* Mount rise on the outer span; the SLOT keeps stable geometry for
-   repulsion math; the LETTER is what moves — JS writes its transform,
-   the CSS transition makes it elastic. */
+   repulsion math; the LETTER is what moves. */
 function Letter({
   char,
   delay,
@@ -56,12 +64,6 @@ function Hero() {
   const [time, setTime] = useState("--:--:--");
   const [settled, setSettled] = useState(false);
 
-  const [finePointer] = useState(
-    () =>
-      typeof window !== "undefined" &&
-      window.matchMedia("(hover: hover) and (pointer: fine)").matches,
-  );
-
   // Live Delhi clock.
   useEffect(() => {
     const fmt = new Intl.DateTimeFormat("en-GB", {
@@ -83,39 +85,39 @@ function Hero() {
     return () => clearTimeout(t);
   }, []);
 
-  // Magnetic repulsion — letters flee the cursor, spring back on leave.
+  // Letters flee the pointer and spring back.
+  // Mouse/pen follows the cursor; touch gets a brief push where you tap.
   useEffect(() => {
-    if (reduced || !finePointer) return;
+    if (reduced) return;
     const section = sectionRef.current;
     if (!section) return;
 
-    const slots = Array.from(
-      section.querySelectorAll<HTMLElement>("[data-slot]"),
-    );
-    const letters = Array.from(
-      section.querySelectorAll<HTMLElement>("[data-letter]"),
-    );
+    const slots = Array.from(section.querySelectorAll<HTMLElement>("[data-slot]"));
+    const letters = Array.from(section.querySelectorAll<HTMLElement>("[data-letter]"));
     if (slots.length === 0) return;
 
     const RADIUS = 130;
     const FORCE = 30;
 
     let raf = 0;
+    let releaseTimer = 0;
     let mx = -9999;
     let my = -9999;
+
+    const reset = () => {
+      mx = -9999;
+      my = -9999;
+      letters.forEach((el) => (el.style.transform = ""));
+    };
 
     const paint = () => {
       raf = 0;
       slots.forEach((slot, i) => {
         const el = letters[i];
         if (!el) return;
-        // Slot rect is unaffected by the letter's own transform —
-        // the flee vector is always computed from true resting position.
         const r = slot.getBoundingClientRect();
-        const cx = r.left + r.width / 2;
-        const cy = r.top + r.height / 2;
-        const dx = cx - mx;
-        const dy = cy - my;
+        const dx = r.left + r.width / 2 - mx;
+        const dy = r.top + r.height / 2 - my;
         const dist = Math.hypot(dx, dy);
         if (dist < RADIUS && dist > 0.01) {
           const f = (1 - dist / RADIUS) * FORCE;
@@ -126,32 +128,45 @@ function Hero() {
       });
     };
 
-    const move = (e: PointerEvent) => {
+    const schedule = (e: PointerEvent) => {
       mx = e.clientX;
       my = e.clientY;
       if (!raf) raf = requestAnimationFrame(paint);
     };
 
-    const leave = () => {
-      mx = -9999;
-      my = -9999;
-      letters.forEach((el) => (el.style.transform = ""));
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== "touch") schedule(e);
+    };
+    const down = (e: PointerEvent) => {
+      if (e.pointerType !== "touch") return;
+      schedule(e);
+      window.clearTimeout(releaseTimer);
+      releaseTimer = window.setTimeout(reset, 420);
+    };
+    const leave = (e: PointerEvent) => {
+      if (e.pointerType !== "touch") reset();
     };
 
     section.addEventListener("pointermove", move);
+    section.addEventListener("pointerdown", down);
     section.addEventListener("pointerleave", leave);
     return () => {
       section.removeEventListener("pointermove", move);
+      section.removeEventListener("pointerdown", down);
       section.removeEventListener("pointerleave", leave);
       if (raf) cancelAnimationFrame(raf);
+      window.clearTimeout(releaseTimer);
     };
-  }, [reduced, finePointer]);
+  }, [reduced]);
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ["start start", "end start"],
   });
   const nameDrift = useTransform(scrollYProgress, [0, 1], [0, -60]);
+
+  const count = projects.length;
+  const countWord = NUMBER_WORDS[count] ?? String(count);
 
   return (
     <section
@@ -166,10 +181,18 @@ function Hero() {
           initial={reduced ? undefined : { opacity: 0 }}
           animate={reduced ? undefined : { opacity: 1 }}
           transition={{ duration: 0.5, delay: 0.1 }}
-          className="flex items-baseline justify-between gap-4 font-mono text-[11px] uppercase tracking-[0.14em] text-ink/45"
+          className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 font-mono text-[11px] uppercase tracking-[0.14em] text-ink/70"
         >
-          <span>Full-stack developer</span>
-          <span className="tabular-nums">Delhi, IN — {time} IST</span>
+          <span className="inline-flex items-center gap-2.5">
+            <span className="relative flex h-2 w-2" aria-hidden="true">
+              {!reduced && (
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60" />
+              )}
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
+            </span>
+            Full-stack developer · Open to work
+          </span>
+          <span className="tabular-nums text-ink/60">Delhi, IN — {time} IST</span>
         </motion.div>
 
         <div className="flex-1" />
@@ -183,7 +206,7 @@ function Hero() {
             aria-hidden="true"
             className={`block ${settled ? "overflow-visible" : "overflow-hidden"}`}
           >
-            <span className="block text-[clamp(3.1rem,13vw,10.5rem)] leading-[0.94] tracking-[-0.02em] text-ink">
+            <span className={`block ${NAME_SIZE} text-ink`}>
               {NAME_1.map((c, i) => (
                 <Letter key={i} char={c} delay={0.15 + i * 0.035} reduced={!!reduced} />
               ))}
@@ -195,7 +218,7 @@ function Hero() {
               settled ? "overflow-visible" : "overflow-hidden"
             }`}
           >
-            <span className="block text-[clamp(3.1rem,13vw,10.5rem)] leading-[0.94] tracking-[-0.02em] text-accent">
+            <span className={`block ${NAME_SIZE} text-accent`}>
               {NAME_2.map((c, i) => (
                 <Letter key={i} char={c} delay={0.4 + i * 0.035} reduced={!!reduced} />
               ))}
@@ -203,45 +226,52 @@ function Hero() {
           </span>
         </motion.h1>
 
-        <motion.p
-          initial={reduced ? undefined : { opacity: 0, y: 14 }}
-          animate={reduced ? undefined : { opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.75, ease: EASE }}
-          className="mt-7 max-w-md text-[15px] leading-relaxed text-ink/70 md:text-base"
-        >
-          I take products from idea to deployment — interface, API,
-          database, and everything after. Five of them are on this page.
-        </motion.p>
-
-        <motion.div
-          initial={reduced ? undefined : { opacity: 0, y: 12 }}
-          animate={reduced ? undefined : { opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.9, ease: EASE }}
-          className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-3"
-        >
-          <a href="#projects" className="group inline-flex items-center gap-2 text-[15px] font-medium text-ink">
-            See the work
-            <ArrowDown
-              size={15}
-              aria-hidden="true"
-              className="text-accent transition-transform duration-300 group-hover:translate-y-0.5"
-            />
-          </a>
-          <a
-            href="mailto:aadarshakmishra16@gmail.com"
-            className="font-mono text-[13px] text-ink/55 transition-colors hover:text-accent"
+        {/* Pitch left, actions right on desktop; stacked on mobile */}
+        <div className="mt-8 flex flex-col gap-7 md:flex-row md:items-end md:justify-between md:gap-10">
+          <motion.p
+            initial={reduced ? undefined : { opacity: 0, y: 14 }}
+            animate={reduced ? undefined : { opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.75, ease: EASE }}
+            className="max-w-md text-[15px] leading-relaxed text-ink/75 md:text-base"
           >
-            aadarshakmishra16@gmail.com
-          </a>
-          <a
-  href="/Aadarsh_Mishra_Resume.pdf"
-  target="_blank"
-  rel="noopener noreferrer"
-  className="font-mono text-[13px] text-ink/55 transition-colors hover:text-accent"
->
-  Resume ↗
-</a>
-        </motion.div>
+            I take products from idea to deployment: interface, API, database,
+            and everything after. {countWord} of them are on this page.
+          </motion.p>
+
+          <motion.div
+            initial={reduced ? undefined : { opacity: 0, y: 12 }}
+            animate={reduced ? undefined : { opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.9, ease: EASE }}
+            className="flex flex-wrap items-center gap-x-6 gap-y-4"
+          >
+            {/* bg-ink + text-paper flips with the theme, so it's always legible */}
+            <a
+              href="#projects"
+              className={`group inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-[14px] font-medium text-paper transition-opacity hover:opacity-85 ${FOCUS}`}
+            >
+              See the work
+              <ArrowDown
+                size={15}
+                aria-hidden="true"
+                className="transition-transform duration-300 group-hover:translate-y-0.5"
+              />
+            </a>
+            <a
+              href="/Aadarsh_Mishra_Resume.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`text-[14px] font-medium text-ink/80 underline decoration-ink/30 underline-offset-4 transition-colors hover:text-accent hover:decoration-accent ${FOCUS}`}
+            >
+              Resume ↗
+            </a>
+            <a
+              href="mailto:aadarshakmishra16@gmail.com"
+              className={`font-mono text-[13px] text-ink/70 transition-colors hover:text-accent ${FOCUS}`}
+            >
+              aadarshakmishra16@gmail.com
+            </a>
+          </motion.div>
+        </div>
       </Container>
 
       <motion.div
@@ -252,17 +282,17 @@ function Hero() {
       >
         <Container className="flex flex-wrap items-center gap-x-6 gap-y-2 py-4 font-mono text-[11px] uppercase tracking-[0.08em]">
           {projects.map((p, i) => (
-            <a key={p.id} href="#projects" className="group">
-              <span className="text-ink/35 transition-colors group-hover:text-accent">
+            <a key={p.id} href="#projects" className={`group ${FOCUS}`}>
+              <span className="text-ink/50 transition-colors group-hover:text-accent">
                 {pad(i + 1)}
               </span>{" "}
-              <span className="text-ink/70 transition-colors group-hover:text-ink">
+              <span className="text-ink/75 transition-colors group-hover:text-ink">
                 {p.title}
               </span>
             </a>
           ))}
-          <span className="ml-auto hidden items-center gap-2.5 md:flex">
-            <span className="text-ink/40">Scroll</span>
+          <span className="ml-auto hidden items-center gap-2.5 md:flex" aria-hidden="true">
+            <span className="text-ink/55">Scroll</span>
             <span className="relative h-8 w-px overflow-hidden bg-hairline">
               {!reduced && (
                 <motion.span
