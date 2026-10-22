@@ -202,3 +202,13 @@ body::before {
     color: color-mix(in srgb, var(--ink) 12%, transparent);
   }
 }
+
+/* Stack ticker — the feed. Two identical halves translate -50% for a
+   seamless loop; rows pause on hover; reduced motion renders static. */
+@keyframes ticker-drift {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+.ticker-track {
+  animation: ticker-drift var(--ticker-duration, 48s) linear infinite;
+}
