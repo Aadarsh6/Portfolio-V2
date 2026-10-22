@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { motion, useReducedMotion, useInView } from "framer-motion";
-import { projects } from "../Data/Project";
+import type { PointerEvent } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 
 interface SkillGroup {
   category: string;
@@ -17,156 +16,73 @@ function pad(n: number) {
   return String(n).padStart(2, "0");
 }
 
-function normalize(s: string) {
-  return s.toLowerCase().replace(/[^a-z0-9]/g, "");
+/* Spotlight position — written as CSS vars; the gradient is soft
+   enough at 6% opacity that no smoothing is needed. Touch ignores. */
+function trackPointer(e: PointerEvent<HTMLDivElement>) {
+  if (e.pointerType === "touch") return;
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty("--x", `${e.clientX - r.left}px`);
+  e.currentTarget.style.setProperty("--y", `${e.clientY - r.top}px`);
 }
 
-const USED = new Set(projects.flatMap((p) => p.tech.map(normalize)));
+const SPOT =
+  "radial-gradient(360px circle at var(--x, 50%) var(--y, 50%), black, transparent 70%)";
 
-function isUsed(item: string) {
-  return USED.has(normalize(item));
-}
+/* Word lock — the four corner brackets are the site's targeting motif
+   (logo, cursor, plates). They fade in around the hovered word. */
+const BRACKETS = [
+  "left-0 top-0 border-l border-t",
+  "right-0 top-0 border-r border-t",
+  "bottom-0 left-0 border-b border-l",
+  "bottom-0 right-0 border-b border-r",
+];
 
-function usedIn(item: string) {
-  return projects.filter((p) =>
-    p.tech.some((t) => normalize(t) === normalize(item)),
-  );
-}
-
-/* One row: header, meter, names, and the live readout. Hovering a
-   name OR its segment lights both and answers with the projects. */
-function GroupRow({
-  group,
+function ToolWord({
+  item,
   index,
   reduced,
 }: {
-  group: SkillGroup;
+  item: string;
   index: number;
   reduced: boolean;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, amount: 0.5 });
-  const [filled, setFilled] = useState(reduced);
-  const [active, setActive] = useState<string | null>(null);
-
-  /* Boot pass — meters fill segment by segment, once, top to bottom. */
-  useEffect(() => {
-    if (reduced || !inView) return;
-    const start = 300 + index * 140;
-    const usedIndices = group.items
-      .map((item, i) => (isUsed(item) ? i : -1))
-      .filter((i) => i >= 0);
-    const timers = usedIndices.map((i) =>
-      setTimeout(() => setFilled(true), start + i * 70),
+  if (reduced) {
+    return (
+      <li className="font-mono text-[13px] uppercase tracking-[0.14em] text-ink/60">
+        {item}
+      </li>
     );
-    return () => timers.forEach(clearTimeout);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inView, reduced, index]);
-
-  const activeProjects = active ? usedIn(active) : [];
+  }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.5 }}
-      transition={{ duration: 0.4, delay: index * 0.05, ease: EASE }}
-      className="border-b border-hairline last:border-b-0"
+    <motion.li
+      variants={{
+        hidden: { opacity: 0, y: 10 },
+        show: {
+          opacity: 1,
+          y: 0,
+          transition: { duration: 0.35, delay: index * 0.03, ease: EASE },
+        },
+      }}
     >
-      <div
-        ref={ref}
-        className="grid items-center gap-x-10 gap-y-4 py-7 md:grid-cols-[17rem_1fr] md:py-8"
+      <span
+        data-cursor="link"
+        className="group/word relative inline-block cursor-default px-1.5 py-0.5 font-mono text-[13px] uppercase tracking-[0.14em] text-ink/60 transition-all duration-200 hover:-translate-y-[0.12em] hover:text-accent hover:tracking-[0.22em]"
       >
-        <div className="flex items-baseline gap-3">
-          <span className="font-mono text-[11px] text-accent">{pad(index + 1)}</span>
-          <div>
-            <h3 className="font-display text-xl font-semibold tracking-tight text-ink">
-              {group.category}
-            </h3>
-            <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-ink/40">
-              {pad(group.items.filter(isUsed).length)}/{pad(group.items.length)} in the works
-            </p>
-          </div>
-        </div>
-
-        <div>
-          {/* Segments — the hover map. Height via classes (hover pops it
-              up), boot pop via framer scaleX — different properties, no
-              transform conflict. */}
-          <div className="flex flex-wrap items-center gap-[5px]" aria-hidden="true">
-            {group.items.map((item) => {
-              const used = isUsed(item);
-              const on = used && filled;
-              const isActive = active === item;
-              return (
-                <motion.span
-                  key={item}
-                  onMouseEnter={() => setActive(item)}
-                  onMouseLeave={() => setActive(null)}
-                  initial={false}
-                  animate={on ? { scaleX: [0.4, 1] } : {}}
-                  transition={{ duration: 0.3, ease: EASE }}
-                  style={{ transformOrigin: "left center" }}
-                  className={`h-2.5 w-8 shrink-0 cursor-default border transition-[height,border-color,background-color] duration-200 ${
-                    isActive
-                      ? "h-3.5 border-accent bg-accent"
-                      : on
-                        ? "border-accent/50 bg-accent"
-                        : used
-                          ? "border-accent/40 bg-accent/25"
-                          : "border-hairline bg-transparent"
-                  }`}
-                />
-              );
-            })}
-          </div>
-
-          {/* The tools — fully readable, hover drives the same state */}
-          <ul className="mt-3.5 flex flex-wrap gap-x-5 gap-y-1.5">
-            {group.items.map((item) => (
-              <li
-                key={item}
-                data-cursor="link"
-                onMouseEnter={() => setActive(item)}
-                onMouseLeave={() => setActive(null)}
-                className={`cursor-default font-mono text-[12px] uppercase tracking-[0.14em] transition-colors duration-200 ${
-                  active === item ? "text-accent" : "text-ink/55"
-                }`}
-              >
-                {item}
-                {isUsed(item) && (
-                  <span
-                    aria-hidden="true"
-                    className={`ml-1.5 inline-block h-1 w-1 rounded-full align-middle transition-colors duration-200 ${
-                      active === item ? "bg-accent" : "bg-accent/50"
-                    }`}
-                  />
-                )}
-              </li>
-            ))}
-          </ul>
-
-          {/* The answer — always one line tall so nothing shifts */}
-          <p className="mt-3 min-h-[1.1rem] font-mono text-[11px] tracking-[0.06em]">
-            {active ? (
-              <>
-                <span className="text-accent">{active}</span>
-                <span className="text-ink/40"> → </span>
-                <span className="text-ink/70">
-                  {activeProjects.length > 0
-                    ? activeProjects.map((p) => p.title).join(" · ")
-                    : "not in the current five"}
-                </span>
-              </>
-            ) : (
-              <span className="text-ink/30">
-                hover a tool — see where it shipped
-              </span>
-            )}
-          </p>
-        </div>
-      </div>
-    </motion.div>
+        {item}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-x-0.5 -inset-y-1 opacity-0 transition-opacity duration-200 group-hover/word:opacity-100"
+        >
+          {BRACKETS.map((pos) => (
+            <span
+              key={pos}
+              className={`absolute h-2 w-2 border-accent ${pos}`}
+            />
+          ))}
+        </span>
+      </span>
+    </motion.li>
   );
 }
 
@@ -174,9 +90,51 @@ function SkillIndex({ groups }: SkillIndexProps) {
   const reduced = useReducedMotion();
 
   return (
-    <div className="border-t border-hairline">
+    <div className="group/list border-t border-hairline">
       {groups.map((group, gi) => (
-        <GroupRow key={group.category} group={group} index={gi} reduced={!!reduced} />
+        <div key={group.category} className="border-b border-hairline last:border-b-0">
+          {/* Dimming sits on the row wrapper so it never fights the
+              word-level reveal below it. */}
+          <motion.div
+            variants={
+              reduced
+                ? undefined
+                : { hidden: {}, show: { transition: { staggerChildren: 0.04 } } }
+            }
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, amount: 0.3 }}
+            onPointerMove={trackPointer}
+            className="group/row relative grid gap-4 py-7 transition-opacity duration-300 group-hover/list:opacity-45 hover:!opacity-100 md:grid-cols-[17rem_1fr] md:gap-10 md:py-9"
+          >
+            {/* The lamp — accent glow tracking the cursor inside this row */}
+            {!reduced && (
+              <span
+                aria-hidden="true"
+                style={{ maskImage: SPOT, WebkitMaskImage: SPOT }}
+                className="pointer-events-none absolute -inset-x-4 inset-y-0 bg-accent opacity-0 transition-opacity duration-300 group-hover/row:opacity-[0.06]"
+              />
+            )}
+
+            <div className="relative flex items-baseline gap-3">
+              <span className="font-mono text-[11px] text-accent">{pad(gi + 1)}</span>
+              <div>
+                <h3 className="font-mono text-[12px] uppercase tracking-[0.22em] text-ink/70">
+                  {group.category}
+                </h3>
+                <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-ink/40">
+                  {pad(group.items.length)} tools
+                </p>
+              </div>
+            </div>
+
+            <ul className="relative flex flex-wrap content-start gap-x-4 gap-y-2.5">
+              {group.items.map((item, i) => (
+                <ToolWord key={item} item={item} index={i} reduced={!!reduced} />
+              ))}
+            </ul>
+          </motion.div>
+        </div>
       ))}
     </div>
   );
